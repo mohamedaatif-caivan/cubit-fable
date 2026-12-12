@@ -36,15 +36,16 @@ self.addEventListener('fetch', (event) => {
     (async () => {
       const cache = await caches.open(CACHE);
       if (request.mode === 'navigate') {
-        const page = await cache.match('./index.html');
+        const page = await cache.match('./index.html', { ignoreVary: true });
         if (page) return page;
       }
-      const hit = await cache.match(request, { ignoreSearch: true });
+      // ignoreVary: a host may send "Vary" headers that would stop a cached file matching.
+      const hit = await cache.match(request, { ignoreSearch: true, ignoreVary: true });
       if (hit) return hit;
       try {
         return await fetch(request);
       } catch (err) {
-        const page = request.mode === 'navigate' ? await cache.match('./index.html') : null;
+        const page = request.mode === 'navigate' ? await cache.match('./index.html', { ignoreVary: true }) : null;
         if (page) return page;
         throw err;
       }

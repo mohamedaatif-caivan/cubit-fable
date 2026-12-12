@@ -43,8 +43,12 @@ export type Overlay =
   | { kind: 'confirm'; title: string; body: string; yes: string; run: () => void };
 
 export const overlays = signal<Overlay[]>([]);
+/** Where the keyboard focus was when each overlay opened, to hand it back. */
+const returnFocus: (HTMLElement | null)[] = [];
 
 export function openOverlay(o: Overlay): void {
+  const active = document.activeElement;
+  returnFocus[overlays.value.length] = active instanceof HTMLElement && active !== document.body ? active : null;
   overlays.value = [...overlays.value, o];
   try {
     history.pushState({ cubit: overlays.value.length }, '');
@@ -53,11 +57,24 @@ export function openOverlay(o: Overlay): void {
   }
 }
 
+function shrinkTo(depth: number): void {
+  if (depth >= overlays.value.length) return;
+  const back = returnFocus[depth];
+  returnFocus.length = depth;
+  overlays.value = overlays.value.slice(0, depth);
+  // After the overlay has left the page, put the focus back where it was.
+  setTimeout(() => {
+    if (overlays.value.length !== depth) return;
+    if (back && back.isConnected) back.focus({ preventScroll: true });
+    else if (depth === 0 && back) editor.api?.focus();
+  }, 0);
+}
+
 /** Close the top overlay (same as pressing Back). */
 export function closeOverlay(): void {
   if (overlays.value.length === 0) return;
   if (history.state && typeof history.state.cubit === 'number') history.back();
-  else overlays.value = overlays.value.slice(0, -1);
+  else shrinkTo(overlays.value.length - 1);
 }
 
 export function initOverlays(): void {
@@ -66,7 +83,7 @@ export function initOverlays(): void {
   } catch { /* ignore */ }
   window.addEventListener('popstate', (e) => {
     const depth = e.state && typeof e.state.cubit === 'number' ? e.state.cubit : 0;
-    if (depth < overlays.value.length) overlays.value = overlays.value.slice(0, depth);
+    shrinkTo(depth);
   });
 }
 

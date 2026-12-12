@@ -26,14 +26,9 @@ function Sheet({ title, children, size = 'tall', tools }: {
 }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const prev = document.activeElement as HTMLElement | null;
     const el = ref.current!;
     const first = el.querySelector<HTMLElement>('[data-autofocus]') ?? el;
     first.focus({ preventScroll: true });
-    return () => {
-      // Hand the keyboard back to the calculator.
-      if (prev && prev.isConnected && prev.tagName !== 'BODY') prev.focus({ preventScroll: true });
-    };
   }, []);
   const trap = (e: KeyboardEvent) => {
     if (e.key !== 'Tab') return;
