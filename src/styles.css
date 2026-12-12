@@ -165,6 +165,7 @@ kbd {
 
 .preview { flex: 1 1 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; scrollbar-width: none; margin-bottom: 6px; }
 .preview::-webkit-scrollbar { display: none; }
+.preview { -webkit-mask-image: linear-gradient(transparent, #000 22px); mask-image: linear-gradient(transparent, #000 22px); }
 .preview-list { margin-top: auto; }
 .pline {
   width: 100%; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 5px 6px;
@@ -289,7 +290,7 @@ kbd {
 .lead-in { color: var(--ink-3); font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; padding: 0 4px 6px; }
 .examples { display: grid; gap: 6px; }
 .example {
-  display: flex; align-items: baseline; justify-content: space-between; gap: 12px; text-align: left; padding: 0 12px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left; padding: 0 12px;
   border-radius: 12px; background: var(--surface); border: 1px solid var(--line); min-height: 46px;
 }
 .example:hover { background: var(--surface-2); }
@@ -520,7 +521,11 @@ select {
 }
 
 /* No keypad (mouse and keyboard in a narrow window): the tape gets the room. */
-.app.tall.no-pad .main { padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+.app.tall.no-pad .main { padding: 8px 12px calc(14px + env(safe-area-inset-bottom)); }
+.app.tall.no-pad .calc { margin-top: 0; gap: 8px; }
+.stack-tape { margin: 18px -12px 0; border-top: 1px solid var(--line); }
+.stack-tape .col-head { border-bottom: 1px solid var(--line); }
+@media (max-width: 380px) { .app.tall.no-pad .bar-label { display: none; } }
 .app.tall.no-pad .rows, .app.wide .rows { display: grid; grid-template-columns: 1fr; overflow: visible; gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
 .app.tall.no-pad .row, .app.wide .row {
   width: 100%; border: 0; border-radius: 0; background: none; justify-content: flex-start; padding: 9px 12px; font-size: 19px;
@@ -574,7 +579,6 @@ select {
 }
 .app.wide .bar { border-bottom: 1px solid var(--line); padding: 6px 14px 6px 18px; min-height: 56px; }
 .app.wide .bar-label, .app.tall.no-pad .bar-label { display: inline; }
-.app.tall.no-pad .badge { position: static; margin-left: 2px; }
 .app.wide .brand { font-size: 22px; }
 .col { min-height: 0; display: flex; flex-direction: column; background: color-mix(in srgb, var(--surface) 55%, var(--bg)); }
 .tapecol { grid-area: tape; border-right: 1px solid var(--line); }

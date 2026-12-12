@@ -157,7 +157,9 @@ export function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const layout = wide ? 'wide' : landscape ? 'land' : 'tall';
+  const layout = wide ? 'wide' : landscape && showPad ? 'land' : 'tall';
+  // A keyboard user in a narrow window (beside a spreadsheet): input on top, full tape below.
+  const stacked = !wide && !showPad;
   const count = tape.value.length;
 
   return (
@@ -165,7 +167,7 @@ export function App() {
       <header class="bar">
         <div class="brand"><Logo /><span>Cubit</span></div>
         <nav class="bar-nav" aria-label="Sections">
-          {!wide && (
+          {!wide && !stacked && (
             <button class="bar-btn" onClick={() => openOverlay({ kind: 'tape' })} aria-label={`Tape, ${count} lines`}>
               <Icon name="tape" /><span class="bar-label">Tape</span>{count > 0 && <span class="badge">{count > 99 ? '99+' : count}</span>}
             </button>
@@ -198,11 +200,20 @@ export function App() {
         // Clicking empty space puts the cursor back in the calculation.
         if (!coarse && e.target === e.currentTarget) editor.api?.focus();
       }}>
-        {!wide && <TapePreview />}
+        {!wide && !stacked && <TapePreview />}
         <div class="calc">
           <Editor />
           <Answer />
         </div>
+        {stacked && (
+          <section class="stack-tape" aria-label="Tape">
+            <header class="col-head">
+              <h2>Tape</h2>
+              <TapeTools />
+            </header>
+            <TapeList inSheet={false} />
+          </section>
+        )}
       </main>
 
       {showPad && <Keypad landscape={landscape} />}

@@ -40,6 +40,10 @@ export function Ruler({ q, lead }: { q: Quantity; lead: Row }) {
       const last = Math.floor((start + span) * smallPerUnit + 1e-9);
       const ticks = [];
       const labels = [];
+      // Long numbers would run into each other: label every 2nd, 5th … mark.
+      const majorPx = pxPerUnit * (metric ? 10 : 1);
+      const widest = String(Math.round(metric ? (start + span) * (d.unit === 'cm' ? 0.1 : 1) : start + span)).length * 9 + 14;
+      const every = [1, 2, 5, 10, 20, 50, 100].find((n) => n * majorPx >= widest) ?? 100;
       for (let k = first; k <= last; k += 1) {
         const px = x(k / smallPerUnit);
         let h: number;
@@ -52,7 +56,8 @@ export function Ruler({ q, lead }: { q: Quantity; lead: Row }) {
           h = major ? 26 : k % 8 === 0 ? 20 : k % 4 === 0 ? 15 : k % 2 === 0 ? 11 : 7;
         }
         ticks.push(<line key={'t' + k} x1={px} x2={px} y1={0} y2={h} stroke-width={major ? 1.8 : 1.1} />);
-        if (major) {
+        const index = Math.round(k / (metric ? 10 : 16));
+        if (major && (index % every === 0 || (!metric && index > 0 && index % 12 === 0 && every === 1))) {
           const inches = k / 16;
           const isFoot = !metric && inches > 0 && inches % 12 === 0;
           const text = metric ? String(d.unit === 'cm' ? k / 10 : k) : String(inches);
@@ -63,7 +68,6 @@ export function Ruler({ q, lead }: { q: Quantity; lead: Row }) {
             const tw = String(inches / 12).length * 7 + 13;
             labels.push(
               <g key={'f' + k}>
-                <rect x={px + 4} y={44} width={tw} height={0} />
                 <rect x={px - tw - 3} y={29} width={tw} height={15} rx={3} class="rl-foot" />
                 <text x={px - tw / 2 - 3} y={40.5} class="rl-foot-t" text-anchor="middle">{inches / 12}F</text>
               </g>,

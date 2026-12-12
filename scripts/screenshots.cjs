@@ -71,7 +71,7 @@ async function shot(page, name) {
     const { ctx, page } = await open(browser, PHONE, 'light');
     await page.locator('.ta').fill(`5'6" + 3`);
     await shot(page, 'phone-unit-question');
-    await page.locator('.ta').fill('1.2m + 300 + 45');
+    await page.locator('.ta').fill('2.4m + 1.2 + 0.6');
     await shot(page, 'phone-unit-assumed');
     await page.locator('.ta').fill(`sqrt(9'^2 + 12'^2) to mm`);
     await page.locator('.k-toggle').click();

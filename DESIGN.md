@@ -26,7 +26,7 @@ Both need the same thing above all: to trust the number. A wrong cut or a short 
 
 - *Phone, upright:* paper tape, input, answer, keypad, from top to bottom. The keypad is anchored at the bottom where the thumb is. The last lines of the tape sit directly above the input like paper coming out of an adding machine, so pressing `=` visibly records the line.
 - *Phone, on its side:* display on the left, keypad on the right with the sixteen fraction keys as a block. Nothing is lost.
-- *Desktop:* tape on the left, calculator in the middle, saved values and memory on the right. No keypad unless the device is touch (or you ask for it): the space goes to the record of your work. A narrow window (parked beside a spreadsheet) falls back to a single column with the tape above the input.
+- *Desktop:* tape on the left, calculator in the middle, saved values and memory on the right. No keypad unless the device is touch (or you ask for it): the space goes to the record of your work. A narrow window parked beside a spreadsheet becomes a single column: input on top, answer, then the full tape underneath.
 
 What each layout drops when height runs short is decided deliberately (tape graphic first, then the tape preview), so the input, the answer and the keypad always fit.
 
