@@ -223,12 +223,10 @@ kbd {
 @keyframes shake { 20% { transform: translateX(-6px); } 50% { transform: translateX(5px); } 80% { transform: translateX(-3px); } }
 
 .reading {
-  display: flex; align-items: baseline; gap: 8px; min-height: 24px; padding: 0 6px; font-size: 15px;
+  display: flex; align-items: baseline; gap: 8px; padding: 0 6px; font-size: 15px;
   overflow-x: auto; white-space: nowrap; scrollbar-width: none;
 }
 .reading::-webkit-scrollbar { display: none; }
-.reading .lbl { color: var(--ink-3); flex: none; }
-.reading .read { font-weight: 600; }
 .reading .msg.error { color: var(--err); font-weight: 650; white-space: normal; }
 .reading:has(.error) { flex-wrap: wrap; white-space: normal; align-items: center; row-gap: 4px; }
 .fix {
@@ -556,7 +554,7 @@ select {
 .app.wide .editor { --in-size: 32px; }
 .app.wide .hl, .app.wide .ta { padding: 14px 18px 16px; }
 .app.wide .hl { min-height: calc(1.32em + 30px); }
-.app.wide .reading { font-size: 16px; min-height: 26px; }
+.app.wide .reading { font-size: 16px; }
 .app.wide .lead-value { font-size: 60px; padding: 8px 10px; }
 .app.wide .statusline { font-size: 14.5px; padding: 0 10px; }
 .app.wide .ruler { margin: 8px 0; }

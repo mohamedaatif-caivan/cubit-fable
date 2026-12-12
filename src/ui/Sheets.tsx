@@ -471,8 +471,8 @@ function HelpSheet() {
   return (
     <Sheet title="How to type it">
       <p class="help-lead">
-        Type lengths the way they’re written on the drawing. Cubit shows how it read them under the input:
-        an underline joins everything that is <em>one length</em>, and operators stand apart. Tap any example to try it.
+        Type lengths the way they’re written on the drawing. The input shows how each was read:
+        an underline joins everything that is <em>one length</em>, and operators stand apart in blue. Tap any example to try it.
       </p>
       {HELP.map((sec) => (
         <section key={sec.title} class="help-sec">
@@ -493,7 +493,7 @@ function HelpSheet() {
       <section class="help-sec">
         <h3>A number with no unit</h3>
         <p>
-          It takes the unit of the rest of the sum, and “unit assumed” appears under the input. If the rest uses more than one unit,
+          It takes the unit of the rest of the sum. The number gets a dashed underline and “Unit assumed” appears under the input. If the rest uses more than one unit,
           Cubit asks which you meant instead of guessing.
         </p>
       </section>

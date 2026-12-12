@@ -1,12 +1,12 @@
 // The input: a real text field (so the caret, selection and paste all work
 // as usual) with a coloured copy of the text laid exactly on top of it that
-// shows how each character was read.
+// shows how each character was read. The reading is shown in the input
+// itself; the line beneath appears only for an error or an assumed unit.
 
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { ans, calc, input, settings } from '../state';
 import { commit, editor, recall, refused, resetRecall, shake, type EditorApi } from '../actions';
 import { unit, type Calculation, type UnitId } from '../engine';
-import { ReadBack } from './parts';
 
 interface Seg {
   text: string;
@@ -211,13 +211,8 @@ export function Editor() {
               );
             })}
           </>
-        ) : c.read.length > 0 ? (
-          <>
-            <span class="lbl">Read as</span>
-            <ReadBack parts={c.read} />
-            {c.note && <span class="notechip">{c.note}</span>}
-            {assumed && <span class="assume">unit assumed</span>}
-          </>
+        ) : assumed ? (
+          <span class="assume">Unit assumed: {[...new Set(c.assumptions.map((x) => unit(x.unit).symbol))].join(', ')}</span>
         ) : null}
       </div>
     </div>

@@ -80,7 +80,7 @@ async function phone(browser) {
   await page.locator('.ta').fill(`5'6" + 3`);
   check('error is marked in place', (await text(page, '.hl .err')) === '3');
   await page.locator('.ta').fill('1m + 1');
-  check('assumed unit is flagged', (await page.locator('.reading .assume').count()) === 1 && (await page.locator('.read .ghost').count()) === 1);
+  check('assumed unit is flagged', (await text(page, '.reading .assume')) === 'Unit assumed: m' && (await text(page, '.hl .as')) === '1', await text(page, '.reading'));
 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   check('no sideways scrolling', overflow <= 0, String(overflow));

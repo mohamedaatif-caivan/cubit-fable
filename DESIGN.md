@@ -32,11 +32,13 @@ What each layout drops when height runs short is decided deliberately (tape grap
 
 ## Showing how the input was read
 
-This is the centre of the design. Three layers, all live while typing:
+This is the centre of the design, and it happens inside the input itself, live while typing:
 
-1. **A line under each length.** Every length gets a dimension line with a tick at each end, as on a drawing. `4'-2"` has one line (it is one length). `4' - 2"` has two (it is a subtraction). Operators are coloured and sit between the lines. You can see the grouping without reading anything.
-2. **"Read as".** Under the input, the calculation is written back in tidy notation: `5′ 6½″ + 3′ 2¾″`. If what you see is not what you meant, you know before you press `=`.
+1. **A line under each length.** Every length gets a dimension line with a tick at each end, as on a drawing. `4'-2"` has one line (it is one length). `4' - 2"` has two (it is a subtraction). A dash or slash that belongs to a length stays black under its line.
+2. **Operators stand apart.** `+ − × ÷ ^`, `sqrt` and `to` are blue and sit between the lines. You can see the grouping without reading anything.
 3. **A live answer.** The result updates as you type; `=` only commits it to the tape.
+
+The first version also wrote the calculation out a second time under the input ("Read as …"). Review showed that this repeated the line above it, so it was removed: the interpretation is shown once, in the input. The line under the input now appears only for an error or an assumed unit.
 
 The input is a real text field with a coloured copy of the same text laid exactly over it. That keeps everything people expect from a text field (cursor, selection, paste, undo, screen readers) while still showing the reading. On phones the field has `inputmode="none"`: you get a cursor you can place with a tap, and the device keyboard never opens unless you turn it on in Settings.
 
@@ -56,7 +58,7 @@ People write lengths in many ways. Cubit accepts them all, and resolves each gen
 | `6-1/2"` | 6½″ | Hyphenated mixed number, when a unit follows |
 | `6-1/2` | 5.5 | With no unit it is plain arithmetic |
 | `10 ft^2`, `10 ft2`, `10 sq ft`, `10 sf` | 10 square feet | After a unit *word*, 2 or 3 makes an area or volume unit |
-| `9'^2` | (9 ft)², 81 ft² | After a tick mark, `^` is a power. The read-back shows `(5 m)²` and `5 m²` differently |
+| `9'^2` | (9 ft)², 81 ft² | After a tick mark, `^` is a power. The underline shows the difference: it covers `10 ft^2` whole, but only the `9'` of `9'^2` |
 | `16 yd3 + 10%` | 16 yd³ × 1.10 | `+ n%` and `− n%` work as on a desk calculator |
 | `5 m in ft`, `… to mm`, `… as m2` | conversion | `in` means inches after a number and "convert to" elsewhere |
 
@@ -64,7 +66,7 @@ Two of these deserve a note.
 
 **The spaced dash.** Revit writes dimensions as `12' - 6"`, with spaces. A framer typing `12' - 6"` means "take six inches off". These cannot both be right, and a calculator's first duty is to subtract when asked. So spaces mean subtraction by default, and a setting ("`12' - 6"` with spaces means: Subtract / One length") serves people who paste from Revit. Either way the underline shows which reading was used.
 
-**A number with no unit.** `1m + 1` is read as 2 m, because the rest of the sum is in metres. Cubit never does this silently: the read-back shows the assumed unit with a dashed underline, and "unit assumed" appears beside it and on the tape entry. When the rest of the sum uses more than one unit (`5'6" + 3`: feet or inches?), Cubit refuses to guess. It marks the number, asks "Unit needed: ft or in?", and offers one-tap fixes (`3′` or `3″`).
+**A number with no unit.** `1m + 1` is read as 2 m, because the rest of the sum is in metres. Cubit never does this silently: the number gets a dashed amber underline, "Unit assumed: m" appears under the input, and the tape entry is marked. When the rest of the sum uses more than one unit (`5'6" + 3`: feet or inches?), Cubit refuses to guess. It marks the number, asks "Unit needed: ft or in?", and offers one-tap fixes (`3′` or `3″`).
 
 ## Answers
 
@@ -101,7 +103,7 @@ Typing anywhere goes into the calculation. `Enter` adds to the tape, `↑`/`↓`
 
 ## Keeping track
 
-- **Tape.** Each line keeps what was typed, how it was read, the exact value, a note, and the saved values it used *with their value at the time*, so the record stays true after a value changes. Lines can be annotated, copied, edited back into the input, saved as a value, or deleted. Clearing and deleting are undoable.
+- **Tape.** Each line shows the calculation in tidy notation (`5′ 6½″ + 3′ 2¾″`) and keeps what was typed, the exact value, a note, and the saved values it used *with their value at the time*, so the record stays true after a value changes. Lines can be annotated, copied, edited back into the input, saved as a value, or deleted. Clearing and deleting are undoable.
 - **Saved values.** `@A`, `@B`… by default, or any name. `ans` is the last answer; `mem` with `M+`, `M−`, `MC` is the memory.
 - **Back closes whatever is open,** one layer at a time, on phones and in installed copies, because every sheet is a history entry.
 - **Data stays in the browser** (localStorage). Settings can back everything up to a file and restore it. Restored data is validated field by field.

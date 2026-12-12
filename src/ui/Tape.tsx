@@ -77,7 +77,7 @@ function Entry({ e, inSheet }: { e: TapeEntry; inSheet: boolean }) {
             </p>
           )}
           <p class="entry-time">
-            {timeText(e.t)} · {entrySource(e)}
+            {timeText(e.t)}
             {e.assumed && <span class="assume"> · unit assumed</span>}
           </p>
           <div class="entry-actions">
