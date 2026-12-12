@@ -5,7 +5,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { ans, calc, input, settings } from '../state';
 import { commit, editor, recall, resetRecall, shake, type EditorApi } from '../actions';
-import type { Calculation } from '../engine';
+import { unit, type Calculation, type UnitId } from '../engine';
 import { ReadBack } from './parts';
 
 interface Seg {
@@ -53,6 +53,13 @@ function segments(c: Calculation): Seg[] {
 }
 
 const AUTO_ANS = /^[+*/^x×÷%]$/;
+
+/** What to type for a unit, and how to show it on a button. */
+function unitText(id: UnitId): { type: string; show: string } {
+  if (id === 'ft') return { type: "'", show: '′' };
+  if (id === 'in') return { type: '"', show: '″' };
+  return { type: unit(id).symbol, show: ' ' + unit(id).symbol };
+}
 
 export function Editor() {
   const ta = useRef<HTMLTextAreaElement>(null);
@@ -193,7 +200,18 @@ export function Editor() {
       </div>
       <div class="reading" id="reading" aria-live="polite">
         {hard ? (
-          <span class="msg error">{hard.message}</span>
+          <>
+            <span class="msg error">{hard.message}</span>
+            {/^[\d.,/ ]+$/.test(c.src.slice(hard.s, hard.e)) && hard.fixes.map((id) => {
+              const u = unitText(id);
+              const fixed = c.src.slice(0, hard.e) + u.type + c.src.slice(hard.e);
+              return (
+                <button key={id} class="fix" onClick={() => { editor.api?.set(fixed); editor.api?.focus(); }}>
+                  {c.src.slice(hard.s, hard.e).trim()}{u.show}
+                </button>
+              );
+            })}
+          </>
         ) : soft ? (
           <span class="msg soft">{soft.message}…</span>
         ) : c.read.length > 0 ? (

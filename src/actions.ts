@@ -1,7 +1,7 @@
 // Everything the user can do, kept apart from how it is drawn.
 
 import { signal, batch } from '@preact/signals';
-import { add, sub, pack, unpack, display, readText, type Quantity, type Formatted, type DisplayId } from './engine';
+import { add, sub, pack, unpack, display, isDisplayId, readText, type Quantity, type Formatted, type DisplayId } from './engine';
 import {
   ans, calc, copyText, formatAs, input, mem, newId, primaryFor, replaceAll, sanitize, settings, shown, snapshot,
   tape, validName, values, type CopyFormat, type Data, type TapeEntry, type Settings,
@@ -162,11 +162,12 @@ export function commit(): boolean {
     assumed: c.assumptions.length > 0,
     savedAs: c.assign,
   };
+  const disp = primaryFor(value, c.to, c.typed);
   undoable('Added to tape', () => {
     batch(() => {
       tape.value = [entry, ...tape.value].slice(0, 500);
-      ans.value = entry.value;
-      if (c.assign) putValue(c.assign, value, src);
+      ans.value = { ...entry.value, disp };
+      if (c.assign) putValue(c.assign, value, src, disp);
     });
   }, false);
   if (c.assign) toast('Saved as @' + c.assign, { kind: 'ok' });
@@ -347,19 +348,19 @@ export function nextName(): string {
   for (let i = 1; ; i += 1) if (!used.has('A' + i)) return 'A' + i;
 }
 
-function putValue(name: string, q: Quantity, src: string): void {
-  const item = { name, value: pack(q), src, t: Date.now() };
+function putValue(name: string, q: Quantity, src: string, disp?: DisplayId): void {
+  const item = { name, value: { ...pack(q), disp }, src, t: Date.now() };
   const exists = values.value.some((v) => v.name === name);
   values.value = exists ? values.value.map((v) => (v.name === name ? item : v)) : [...values.value, item];
 }
 
-export function saveValue(name: string, q: Quantity, src: string): boolean {
+export function saveValue(name: string, q: Quantity, src: string, disp?: DisplayId): boolean {
   if (!validName(name)) {
     toast('Names start with a letter, then letters, numbers or _', { kind: 'error' });
     return false;
   }
   const replacing = values.value.some((v) => v.name === name);
-  undoable(replacing ? 'Replaced @' + name : 'Saved as @' + name, () => putValue(name, q, src));
+  undoable(replacing ? 'Replaced @' + name : 'Saved as @' + name, () => putValue(name, q, src, disp));
   return true;
 }
 
@@ -400,8 +401,9 @@ export function memoryAdd(sign: 1 | -1): void {
   const r = cur ? (sign === 1 ? add(cur.r, v.r) : sub(cur.r, v.r)) : sign === 1 ? v.r : sub({ n: 0n, d: 1n }, v.r);
   const fams = cur ? [...new Set([...cur.fams, ...v.fams])] : v.fams;
   const next: Quantity = { r, dim: v.dim, approx: v.approx || !!cur?.approx, fams };
-  mem.value = pack(next);
-  const row = formatAs(next, primaryFor(next, null, s.typed));
+  const disp = mem.value?.disp ?? primaryFor(next, s.to, s.typed);
+  mem.value = { ...pack(next), disp };
+  const row = formatAs(next, primaryFor(next, null, isDisplayId(disp) ? disp : null));
   toast('Memory: ' + row.f.plain, { kind: 'ok' });
   buzz(8);
 }

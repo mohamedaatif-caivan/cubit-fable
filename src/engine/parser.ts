@@ -7,6 +7,8 @@ import { Tok, NumTok, UnitTok, OpTok, Op, lex } from './lexer';
 import { UnitId, Family, unit } from './units';
 
 export class CalcError extends Error {
+  /** Units that would settle the problem if added to the marked number. */
+  fixes: UnitId[] = [];
   constructor(
     message: string,
     public s: number,
@@ -88,10 +90,19 @@ interface NumRead {
   len: number;
 }
 
+export interface ParseOptions {
+  /**
+   * Read a dash with spaces around it as part of one length when inches
+   * follow: 12' - 6" is 12 ft 6 in (the way Revit writes dimensions)
+   * instead of a subtraction.
+   */
+  spacedDash?: boolean;
+}
+
 class Parser {
   pos = 0;
   qtys: Parsed['qtys'] = [];
-  constructor(public toks: Tok[], public src: string) {}
+  constructor(public toks: Tok[], public src: string, public opts: ParseOptions = {}) {}
 
   peek(): Tok {
     return this.toks[this.pos];
@@ -346,15 +357,23 @@ class Parser {
       const save = this.pos;
       let joined = false;
       const h = this.peek();
-      if (isOp(h, '-') && h.soft && !h.sp && isNum(this.at(1)) && !this.at(1).sp) {
-        joined = true;
-        this.pos += 1;
+      // A spaced dash only joins when asked to, and only when inches follow.
+      let mustBeInches = false;
+      if (isOp(h, '-') && h.soft && isNum(this.at(1))) {
+        if (!h.sp && !this.at(1).sp) {
+          joined = true;
+          this.pos += 1;
+        } else if (this.opts.spacedDash) {
+          joined = true;
+          mustBeInches = true;
+          this.pos += 1;
+        }
       }
       if (isNum(this.peek())) {
         const n2 = this.readNumber(true);
         const after = this.at(n2.len);
         const inchMark = isUnit(after) && after.u === 'in';
-        if (inchMark || !isUnit(after)) {
+        if (inchMark || (!isUnit(after) && !mustBeInches)) {
           this.pos += n2.len;
           end = this.toks[this.pos - 1].e;
           const piece2: QtyPiece = { whole: n2.whole, frac: n2.frac, unit: 'in', implied: !inchMark };
@@ -436,7 +455,7 @@ class Parser {
   }
 }
 
-export function parse(src: string): Parsed {
+export function parse(src: string, opts: ParseOptions = {}): Parsed {
   const tokens = lex(src);
   const out: Parsed = { tokens, qtys: [], ast: null, assign: null, target: null, ts: 0, te: 0, note: '', error: null, empty: false };
 
@@ -466,7 +485,7 @@ export function parse(src: string): Parsed {
     return out;
   }
 
-  const p = new Parser(work, src);
+  const p = new Parser(work, src, opts);
   p.pos = start;
   try {
     const firstBad = work.find((t) => t.k === 'bad');

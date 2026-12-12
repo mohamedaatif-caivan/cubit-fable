@@ -105,7 +105,7 @@ function SaveSheet({ entryId }: { entryId: string | null }) {
     <Sheet title="Save as a value" size="small">
       <form class="save-form" onSubmit={(e) => {
         e.preventDefault();
-        if (saveValue(clean, q, src)) closeOverlay();
+        if (saveValue(clean, q, src, row.id)) closeOverlay();
       }}>
         <p class="save-what"><Value f={row.f} /></p>
         <label class="field-row">
@@ -289,6 +289,19 @@ function SettingsSheet() {
             </div>
           );
         })}
+      </section>
+
+      <section class="set">
+        <h3>Typing</h3>
+        <div class="set-row">
+          <span><code>12' - 6"</code> with spaces means</span>
+          <Segmented label="A dash with spaces" value={s.spacedDash ? 'join' : 'minus'} onChange={(v) => set({ spacedDash: v === 'join' })}
+            options={[['minus', 'Subtract'], ['join', 'One length']]} />
+        </div>
+        <p class="hint">
+          <code>12'-6"</code> with no spaces is always one length. Choose “One length” if you paste dimensions from Revit,
+          which writes <code>12' - 6"</code>. Either way, the underline under the input shows how it was read.
+        </p>
       </section>
 
       <section class="set">

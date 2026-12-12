@@ -1,10 +1,12 @@
 // Saved values (@A, @wall …) and the memory.
 
 import { useState } from 'preact/hooks';
-import { unpack } from '../engine';
+import { isDisplayId, unpack, type DisplayId, type PackedQuantity } from '../engine';
 import { formatAs, mem, primaryFor, shown, values, type SavedValue } from '../state';
 import { deleteValue, editor, memoryAdd, memoryClear, openOverlay, renameValue } from '../actions';
 import { Icon, Value } from './parts';
+
+const hint = (p: PackedQuantity): DisplayId | null => (p.disp && isDisplayId(p.disp) ? p.disp : null);
 
 function insertRef(text: string, after: () => void) {
   const api = editor.api;
@@ -17,7 +19,7 @@ function insertRef(text: string, after: () => void) {
 function ValueRow({ v, onUse }: { v: SavedValue; onUse: () => void }) {
   const [renaming, setRenaming] = useState(false);
   const q = unpack(v.value);
-  const row = formatAs(q, primaryFor(q, null, null));
+  const row = formatAs(q, primaryFor(q, hint(v.value), null));
   if (renaming) {
     return (
       <li class="val editing">
@@ -51,7 +53,7 @@ function ValueRow({ v, onUse }: { v: SavedValue; onUse: () => void }) {
 export function ValuesPanel({ onUse }: { onUse: () => void }) {
   const list = values.value;
   const m = mem.value ? unpack(mem.value) : null;
-  const memRow = m ? formatAs(m, primaryFor(m, null, null)) : null;
+  const memRow = m && mem.value ? formatAs(m, primaryFor(m, hint(mem.value), null)) : null;
   const has = shown.value !== null;
   return (
     <div class="values">

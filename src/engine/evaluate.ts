@@ -85,11 +85,16 @@ export function evaluate(ast: Node, env: Env): Evaluated {
     }
     if (fams.length > 1) {
       const names = fams.map((f) => unitOf(f, 1)?.symbol ?? f);
-      throw new CalcError(
+      const err = new CalcError(
         'This number has no unit, and the rest uses both ' + names.slice(0, -1).join(', ') + ' and ' +
           names[names.length - 1] + '. Give it a unit.',
         at.s, at.e,
       );
+      for (const f of fams) {
+        const candidate = unitOf(f, dim);
+        if (candidate) err.fixes.push(candidate.id);
+      }
+      throw err;
     }
     const u = unitOf(fams[0], dim);
     if (!u) throw new CalcError('This number needs a unit', at.s, at.e);

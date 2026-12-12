@@ -30,6 +30,8 @@ export interface Settings {
   fractionKeys: 'both' | 'eighths' | 'none';
   haptics: boolean;
   showRuler: boolean;
+  /** Read 12' - 6" (dash with spaces) as one length, as Revit writes it. */
+  spacedDash: boolean;
 }
 
 export interface TapeEntry {
@@ -79,6 +81,7 @@ export function defaultSettings(): Settings {
     fractionKeys: 'both',
     haptics: true,
     showRuler: true,
+    spacedDash: false,
   };
 }
 
@@ -126,6 +129,7 @@ export function sanitize(raw: unknown): Data {
     fractionKeys: pick(s.fractionKeys, ['both', 'eighths', 'none'] as const, base.fractionKeys),
     haptics: bool(s.haptics, base.haptics),
     showRuler: bool(s.showRuler, base.showRuler),
+    spacedDash: bool(s.spacedDash, base.spacedDash),
   };
 
   const tape: TapeEntry[] = [];
@@ -236,7 +240,17 @@ export const env = computed<Env>(() => {
 });
 
 /** The live reading of the input. */
-export const calc = computed<Calculation>(() => calculate(input.value, env.value));
+export const calc = computed<Calculation>(() => {
+  const c = calculate(input.value, env.value, { spacedDash: settings.value.spacedDash });
+  // "ans + 10%" has no unit of its own: carry on in the unit ans was shown in.
+  if (c.value && !c.typed && c.refs.length > 0) {
+    const name = c.refs[0].name;
+    const from = name === 'ans' ? ans.value : name === 'mem' ? mem.value : values.value.find((v) => '@' + v.name === name)?.value;
+    const hint = from?.disp;
+    if (hint && isDisplayId(hint) && hint !== 'other' && display(hint).dim === c.value.dim) c.typed = hint;
+  }
+  return c;
+});
 
 export interface Shown {
   value: Quantity;

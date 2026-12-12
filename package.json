@@ -9,7 +9,10 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "build": "tsc --noEmit && vitest run && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "e2e": "node scripts/e2e.cjs",
+    "icons": "node scripts/make-icons.cjs",
+    "screenshots": "node scripts/screenshots.cjs"
   },
   "dependencies": {
     "@preact/signals": "^2.12.0",

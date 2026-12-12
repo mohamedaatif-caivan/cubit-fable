@@ -150,6 +150,17 @@ export const CASES: Case[] = [
   v(`(2 + 3) x 4`, '20', 'num'),
   v(`10 - 4 - 3`, '3', 'num'),
   v(`5' + 3" =`, '63', 'in'),
+  v(`12'6" - 3'9 1/2"`, '209/2', 'in'),
+  v(`3 x 4' 6"`, '162', 'in'),
+  v(`5'6"x3'`, '33/2', 'ft2'),
+  v(`(12' + 14') x 2 x 8'`, '416', 'ft2'),
+  v(`8'-0 1/2"`, '193/2', 'in'),
+  v(`5 FT 6 IN`, '66', 'in'),
+  v(`10 MM`, '10', 'mm'),
+  v(`2 x 4 x 8'`, '768', 'in'),
+  v(`10 m - 30%`, '7', 'm'),
+  v(`3 m x 2 m x 100 mm to m3`, '3/5', 'm3'),
+  v(`8' / 16" + 1`, '7', 'num'),
 
   // ── A number without a unit takes the unit of the rest of the sum ──────
   { input: `1m + 1`, value: ['2', 'm'], assumes: ['m'] },
@@ -190,6 +201,13 @@ export const CASES: Case[] = [
   err(`2^(1/3)`, 'whole number'),
   err(`@nope + 1`, '@nope', [0, 5]),
   err(`"`, 'number is missing'),
+  err(`5'6" - 3`, 'both ft and in'),
+  err(`2,5 m`, ','),
+  err(`ans + 1 +`, 'missing after'),
+  err(`to mm`, 'needs a value'),
+  err(`5' to`, 'Convert to which unit'),
+  err(`()`),
+  err(`5' x`, 'missing after', [3, 4]),
 
   // ── What you see: tape fractions, rounding, exact or not ───────────────
   show(`5'6 1/2" + 3'-2 3/4"`, 'ftin', '1/16', 'nearest', `8' 9 1/4"`, true, { cad: `8'9-1/4"`, number: '105.25' }),

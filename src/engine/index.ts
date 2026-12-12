@@ -2,11 +2,11 @@
 // and no binary floating point anywhere below this line.
 
 import { Rat, rat, ratToString } from './rational';
-import { parse, Parsed, Target } from './parser';
+import { parse, Parsed, Target, ParseOptions } from './parser';
 import { evaluate, firstTyped, Quantity, Env, Assumption, RefUse } from './evaluate';
 import { DisplayId, display } from './format';
 import { readBack, RPart, targetLabel } from './read';
-import { Family, unitOf, dimName } from './units';
+import { Family, UnitId, unitOf, dimName } from './units';
 import { CalcError } from './parser';
 
 export * from './rational';
@@ -16,7 +16,7 @@ export type { Quantity, Env, Assumption, RefUse } from './evaluate';
 export type { RPart } from './read';
 export { readText } from './read';
 export type { Tok } from './lexer';
-export type { Parsed, Target, Node } from './parser';
+export type { Parsed, Target, Node, ParseOptions } from './parser';
 
 export interface CalcIssue {
   message: string;
@@ -24,6 +24,8 @@ export interface CalcIssue {
   e: number;
   /** The input just stops early; the user is probably still typing. */
   incomplete: boolean;
+  /** Units that would settle it if added to the marked number. */
+  fixes: UnitId[];
 }
 
 export interface Calculation {
@@ -59,14 +61,14 @@ function typedDisplay(family: Family, style: string, dim: number): DisplayId | n
   return u ? u.id : null;
 }
 
-export function calculate(src: string, env: Env): Calculation {
-  const parsed = parse(src);
+export function calculate(src: string, env: Env, opts: ParseOptions = {}): Calculation {
+  const parsed = parse(src, opts);
   const out: Calculation = {
     src, parsed, empty: parsed.empty, value: null, to: null, typed: null,
     assumptions: [], refs: [], read: [], assign: parsed.assign, note: parsed.note, error: null,
   };
   const fail = (err: CalcError) => {
-    out.error = { message: err.message, s: err.s, e: err.e, incomplete: err.incomplete };
+    out.error = { message: err.message, s: err.s, e: err.e, incomplete: err.incomplete, fixes: err.fixes };
   };
   if (parsed.error) {
     fail(parsed.error);
@@ -107,6 +109,8 @@ export interface PackedQuantity {
   dim: number;
   approx?: boolean;
   fams?: string[];
+  /** The unit it was last shown in (a display hint; the engine ignores it). */
+  disp?: string;
 }
 
 export function pack(q: Quantity): PackedQuantity {

@@ -236,6 +236,11 @@ kbd {
 .reading .read { font-weight: 600; }
 .reading .msg.error { color: var(--err); font-weight: 650; white-space: normal; }
 .reading .msg.soft, .reading .msg.hint { color: var(--ink-3); }
+.reading:has(.error) { flex-wrap: wrap; white-space: normal; align-items: center; row-gap: 4px; }
+.fix {
+  flex: none; min-height: 36px; min-width: 52px; padding: 0 12px; border-radius: 9px; background: var(--tape); color: var(--tape-ink);
+  font-weight: 800; font-size: 17px; border: 1px solid #b98a00;
+}
 .assume { color: var(--assume); font-weight: 650; }
 .reading .assume::before { content: '⚑ '; }
 .notechip { color: var(--ink-3); }
@@ -243,7 +248,7 @@ kbd {
 /* ── Answer ───────────────────────────────────────────────────────────── */
 
 .answer { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.answer.stale .lead-value, .answer.stale .rows, .answer.stale .ruler { opacity: 0.38; }
+.answer.stale .lead-value, .answer.stale .rows, .answer.stale .ruler, .answer.stale .statusline { opacity: 0.38; }
 .lead { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .lead-value {
   flex: 1; min-width: 0; text-align: left; font-size: clamp(34px, 10.4vw, 46px); font-weight: 800; line-height: 1.12;
@@ -297,7 +302,7 @@ kbd {
   grid-area: pad; display: grid; gap: 6px; padding: 7px 6px calc(7px + env(safe-area-inset-bottom));
   background: var(--pad-bg); border-top: 1px solid var(--line);
   --kh: clamp(40px, 6.6dvh, 60px); --fh: clamp(34px, 5.3dvh, 46px);
-  user-select: none; -webkit-user-select: none;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
 .fracs { display: grid; gap: 5px; }
 .fr { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 5px; }
@@ -503,7 +508,7 @@ select {
   .app.tall.has-pad .preview { display: none; }
   .app.tall.has-pad .calc { margin-top: auto; gap: 4px; }
   .app.tall.has-pad .lead-value { font-size: 34px; }
-  .app.tall.has-pad .answer.stale .statusline { display: none; }
+  .app.tall.has-pad .answer.stale .statusline, .app.tall.has-pad .answer.stale .rows { display: none; }
   .app.tall.has-pad .examples { gap: 4px; }
   .app.tall.has-pad .example { min-height: 40px; }
   .app.tall.has-pad .lead-in { display: none; }
@@ -515,7 +520,7 @@ select {
 }
 
 /* No keypad (mouse and keyboard in a narrow window): the tape gets the room. */
-.app.tall.no-pad .main { padding-bottom: 14px; }
+.app.tall.no-pad .main { padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
 .app.tall.no-pad .rows, .app.wide .rows { display: grid; grid-template-columns: 1fr; overflow: visible; gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
 .app.tall.no-pad .row, .app.wide .row {
   width: 100%; border: 0; border-radius: 0; background: none; justify-content: flex-start; padding: 9px 12px; font-size: 19px;
@@ -569,6 +574,7 @@ select {
 }
 .app.wide .bar { border-bottom: 1px solid var(--line); padding: 6px 14px 6px 18px; min-height: 56px; }
 .app.wide .bar-label, .app.tall.no-pad .bar-label { display: inline; }
+.app.tall.no-pad .badge { position: static; margin-left: 2px; }
 .app.wide .brand { font-size: 22px; }
 .col { min-height: 0; display: flex; flex-direction: column; background: color-mix(in srgb, var(--surface) 55%, var(--bg)); }
 .tapecol { grid-area: tape; border-right: 1px solid var(--line); }
