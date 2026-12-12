@@ -37,8 +37,8 @@ const D = (
 ): Display => ({ id, dim, unit: u, kind, label, name, step, on });
 
 export const DISPLAYS: Display[] = [
-  D('ftin', 1, 'in', 'ftin', 'ft-in', 'Feet and inches', '1/16', true),
-  D('infrac', 1, 'in', 'frac', 'in', 'Inches with fractions', '1/16', true),
+  D('ftin', 1, 'in', 'ftin', 'ft-in', 'Feet & inches', '1/16', true),
+  D('infrac', 1, 'in', 'frac', 'in', 'Inches & fractions', '1/16', true),
   D('ft', 1, 'ft', 'dec', 'ft', 'Decimal feet', '0.001', true),
   D('in', 1, 'in', 'dec', 'in', 'Decimal inches', '0.001', false),
   D('yd', 1, 'yd', 'dec', 'yd', 'Yards', '0.001', false),
@@ -49,15 +49,15 @@ export const DISPLAYS: Display[] = [
   D('in2', 2, 'in2', 'dec', 'in²', 'Square inches', '0.01', false),
   D('yd2', 2, 'yd2', 'dec', 'yd²', 'Square yards', '0.01', false),
   D('m2', 2, 'm2', 'dec', 'm²', 'Square metres', '0.001', true),
-  D('cm2', 2, 'cm2', 'dec', 'cm²', 'Square centimetres', '0.1', false),
-  D('mm2', 2, 'mm2', 'dec', 'mm²', 'Square millimetres', '1', false),
+  D('cm2', 2, 'cm2', 'dec', 'cm²', 'Square cm', '0.1', false),
+  D('mm2', 2, 'mm2', 'dec', 'mm²', 'Square mm', '1', false),
   D('ft3', 3, 'ft3', 'dec', 'ft³', 'Cubic feet', '0.01', true),
   D('in3', 3, 'in3', 'dec', 'in³', 'Cubic inches', '0.01', false),
   D('yd3', 3, 'yd3', 'dec', 'yd³', 'Cubic yards', '0.01', true),
   D('m3', 3, 'm3', 'dec', 'm³', 'Cubic metres', '0.001', true),
   D('L', 3, 'L', 'dec', 'L', 'Litres', '0.1', false),
-  D('cm3', 3, 'cm3', 'dec', 'cm³', 'Cubic centimetres', '1', false),
-  D('mm3', 3, 'mm3', 'dec', 'mm³', 'Cubic millimetres', '1', false),
+  D('cm3', 3, 'cm3', 'dec', 'cm³', 'Cubic cm', '1', false),
+  D('mm3', 3, 'mm3', 'dec', 'mm³', 'Cubic mm', '1', false),
   D('num', 0, null, 'dec', '', 'Plain number', '0.0001', true),
 ];
 const OTHER: Display = D('other', 0, null, 'dec', '', 'Other', '0.0001', true);

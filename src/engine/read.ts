@@ -86,7 +86,13 @@ export function readBack(ast: Node, assumptions: Assumption[], assign: string | 
         out.push({ t: 'name', v: n.kind === 'var' ? '@' + n.name : n.kind === 'pi' ? 'π' : n.name });
         return;
       case 'bin': {
+        // (5 m)² must not look like 5 m²: bracket a base that carries a unit,
+        // unless it is a single tick-mark length such as 9′.
+        const l = n.l;
+        const wrap = n.op === '^' && l.t === 'qty' && l.family !== null && !(l.pieces.length === 1 && l.family === 'ft' && l.dim === 1) && !(l.pieces.length === 1 && l.family === 'in' && l.dim === 1);
+        if (wrap) out.push({ t: 'paren', v: '(' });
         emit(n.l);
+        if (wrap) out.push({ t: 'paren', v: ')' });
         if (n.op === '^') {
           const r = n.r;
           if (r.t === 'qty' && r.dim === 0 && r.pieces.length === 1 && !r.pieces[0].frac) {
