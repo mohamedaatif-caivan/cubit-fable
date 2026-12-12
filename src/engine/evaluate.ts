@@ -70,7 +70,7 @@ export function evaluate(ast: Node, env: Env): Evaluated {
   const guard = (v: Val, at: Node): Val => {
     const n = v.r.n < 0n ? -v.r.n : v.r.n;
     if (n > LIMIT || v.r.d > LIMIT) {
-      throw new CalcError('That number is too big or too fine to work with', at.s, at.e);
+      throw new CalcError('Number too large', at.s, at.e);
     }
     return v;
   };
@@ -81,13 +81,12 @@ export function evaluate(ast: Node, env: Env): Evaluated {
 
   const adopt = (v: Val, at: Node, dim: number, fams: Family[]): Val => {
     if (fams.length === 0) {
-      throw new CalcError('This number needs a unit', at.s, at.e);
+      throw new CalcError('Unit needed', at.s, at.e);
     }
     if (fams.length > 1) {
       const names = fams.map((f) => unitOf(f, 1)?.symbol ?? f);
       const err = new CalcError(
-        'This number has no unit, and the rest uses both ' + names.slice(0, -1).join(', ') + ' and ' +
-          names[names.length - 1] + '. Give it a unit.',
+        'Unit needed: ' + names.slice(0, -1).join(', ') + ' or ' + names[names.length - 1] + '?',
         at.s, at.e,
       );
       for (const f of fams) {
@@ -97,16 +96,16 @@ export function evaluate(ast: Node, env: Env): Evaluated {
       throw err;
     }
     const u = unitOf(fams[0], dim);
-    if (!u) throw new CalcError('This number needs a unit', at.s, at.e);
+    if (!u) throw new CalcError('Unit needed', at.s, at.e);
     assumptions.push({ s: at.s, e: at.e, unit: u.id });
     return { r: mul(v.r, u.factor), dim, approx: v.approx, fams: [fams[0]], bare: false };
   };
 
   const sqrtOf = (v: Val, at: Node): Val => {
-    if (v.r.n < 0n) throw new CalcError('Can’t take the square root of a negative value', at.s, at.e);
+    if (v.r.n < 0n) throw new CalcError('Square root of a negative', at.s, at.e);
     if (v.dim % 2 !== 0) {
       throw new CalcError(
-        'Can’t take the square root of ' + dimName(v.dim) + '. Square the lengths first, like sqrt(9\'^2 + 12\'^2)',
+        'Can’t take the square root of ' + dimName(v.dim),
         at.s, at.e,
       );
     }
@@ -117,8 +116,8 @@ export function evaluate(ast: Node, env: Env): Evaluated {
   };
 
   const power = (base: Val, exp: Val, node: Node & { t: 'bin' }): Val => {
-    if (exp.dim !== 0) throw new CalcError('A power has to be a plain number', node.r.s, node.r.e);
-    if (exp.approx) throw new CalcError('A power has to be an exact number', node.r.s, node.r.e);
+    if (exp.dim !== 0) throw new CalcError('Power must be a plain number', node.r.s, node.r.e);
+    if (exp.approx) throw new CalcError('Power must be exact', node.r.s, node.r.e);
     let b = base;
     let e = exp.r;
     if (e.d === 2n) {
@@ -126,9 +125,9 @@ export function evaluate(ast: Node, env: Env): Evaluated {
       e = rat(e.n);
     }
     if (e.d !== 1n) {
-      throw new CalcError('A power has to be a whole number (or a half, for a square root)', node.r.s, node.r.e);
+      throw new CalcError('Power must be a whole number', node.r.s, node.r.e);
     }
-    if (e.n > MAX_POWER || e.n < -MAX_POWER) throw new CalcError('That power is too large', node.r.s, node.r.e);
+    if (e.n > MAX_POWER || e.n < -MAX_POWER) throw new CalcError('Power too large', node.r.s, node.r.e);
     if (e.n < 0n && isZero(b.r)) throw new CalcError('Can’t divide by zero', node.l.s, node.l.e);
     return { r: powInt(b.r, e.n), dim: b.dim * small(e.n), approx: b.approx, fams: b.fams, bare: b.bare };
   };
@@ -170,7 +169,7 @@ export function evaluate(ast: Node, env: Env): Evaluated {
         // a + 10%  means  a × 1.10
         const pct = t.node as Node & { t: 'pct' };
         const p = ev(pct.x);
-        if (p.dim !== 0) throw new CalcError('A percentage has to be a plain number', pct.x.s, pct.x.e);
+        if (p.dim !== 0) throw new CalcError('Percentage must be a plain number', pct.x.s, pct.x.e);
         const ratio = div(p.r, HUNDRED);
         const factor = t.minus ? sub(ONE, ratio) : add(ONE, ratio);
         const base = total as Val;
@@ -208,7 +207,7 @@ export function evaluate(ast: Node, env: Env): Evaluated {
       }
       case 'pct': {
         const v = ev(node.x);
-        if (v.dim !== 0) throw new CalcError('A percentage has to be a plain number', node.x.s, node.x.e);
+        if (v.dim !== 0) throw new CalcError('Percentage must be a plain number', node.x.s, node.x.e);
         return { r: div(v.r, HUNDRED), dim: 0, approx: v.approx, fams: [], bare: false };
       }
       case 'sqrt':
@@ -219,14 +218,14 @@ export function evaluate(ast: Node, env: Env): Evaluated {
         let label = node.name;
         if (node.kind === 'ans') {
           q = env.ans;
-          if (!q) throw new CalcError('There is no previous answer yet', node.s, node.e);
+          if (!q) throw new CalcError('No previous answer', node.s, node.e);
         } else if (node.kind === 'mem') {
           q = env.mem;
           if (!q) throw new CalcError('Memory is empty', node.s, node.e);
         } else {
           label = '@' + node.name;
           q = Object.prototype.hasOwnProperty.call(env.vars, node.name) ? env.vars[node.name] : null;
-          if (!q) throw new CalcError('Nothing is saved as @' + node.name, node.s, node.e);
+          if (!q) throw new CalcError('@' + node.name + ' is not saved', node.s, node.e);
         }
         useRef(label, q);
         return { r: q.r, dim: q.dim, approx: q.approx, fams: q.fams.slice(), bare: false };

@@ -108,7 +108,7 @@ export function lex(src: string): Tok[] {
     if (num !== null) {
       const v = parseDecimal(num.endsWith('.') ? num.slice(0, -1) : num);
       if (v === null) {
-        bad(num.length, 'Can’t read this number');
+        bad(num.length, 'Unreadable number');
         continue;
       }
       push({ k: 'num', v, int: !num.includes('.'), vulgar: false, text: num, s: i, e: i + num.length, sp });
@@ -179,7 +179,7 @@ export function lex(src: string): Tok[] {
           if (src[end] === '.' && !/\d/.test(src[end + 1] ?? '')) end += 1;
           simple({ k: 'unit', u: u.id, tick: false, s: start, e: end, sp });
         } else {
-          bad(word.length, '“' + word + '” needs a unit after it, like “' + w + ' ft”');
+          bad(word.length, 'No unit after “' + word + '”');
         }
         continue;
       }
@@ -230,7 +230,7 @@ export function lex(src: string): Tok[] {
         }
         const u = unitOf(fam, dim);
         if (!u) {
-          bad(end - start, 'Can’t read this unit');
+          bad(end - start, 'Unknown unit');
           continue;
         }
         simple({ k: 'unit', u: u.id, tick: false, s: start, e: end, sp });
@@ -241,14 +241,14 @@ export function lex(src: string): Tok[] {
         continue;
       }
 
-      bad(word.length, 'Cubit doesn’t know “' + word + '”');
+      bad(word.length, 'Unknown: “' + word + '”');
       continue;
     }
 
     if (c === '@') {
       const name = matchAt(REF_NAME, src, i + 1);
       if (name === null) {
-        bad(1, 'Type a name after @, like @A');
+        bad(1, 'Name missing after @');
         continue;
       }
       push({ k: 'ref', name, s: i, e: i + 1 + name.length, sp });
@@ -299,7 +299,7 @@ export function lex(src: string): Tok[] {
       case '=': op('=', 1); continue;
       case '√': op('root', 1); continue;
       default:
-        bad(1, 'Can’t read “' + c + '” here');
+        bad(1, 'Unexpected “' + c + '”');
     }
   }
 

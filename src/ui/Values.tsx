@@ -39,7 +39,7 @@ function ValueRow({ v, onUse }: { v: SavedValue; onUse: () => void }) {
   }
   return (
     <li class="val">
-      <button class="val-main" onClick={() => insertRef('@' + v.name, onUse)} title={'Use @' + v.name + ' in the calculation'}>
+      <button class="val-main" onClick={() => insertRef('@' + v.name, onUse)}>
         <span class="name">@{v.name}</span>
         <Value f={row.f} mark={false} />
         {v.src && <span class="val-src">{v.src}</span>}
@@ -60,14 +60,11 @@ export function ValuesPanel({ onUse }: { onUse: () => void }) {
       <div class="values-head">
         <h3>Saved values</h3>
         <button class="btn" disabled={!has} onClick={() => openOverlay({ kind: 'save', entryId: null })}>
-          <Icon name="plus" size={18} />Save answer
+          <Icon name="plus" size={18} />Save
         </button>
       </div>
       {list.length === 0 ? (
-        <div class="blank small">
-          <p>Save an answer under a name, then use it in later sums, like <code>@A x 2</code>.</p>
-          <p>From the keyboard: <code>@wall = 8' 1 1/8"</code></p>
-        </div>
+        <p class="blank">None</p>
       ) : (
         <ul class="val-list">
           {list.map((v) => <ValueRow key={v.name} v={v} onUse={onUse} />)}
@@ -78,17 +75,16 @@ export function ValuesPanel({ onUse }: { onUse: () => void }) {
         <h3>Memory</h3>
       </div>
       <div class="memory">
-        <button class="val-main" disabled={!memRow} onClick={() => insertRef('mem', onUse)} title="Use mem in the calculation">
+        <button class="val-main" disabled={!memRow} onClick={() => insertRef('mem', onUse)}>
           <span class="name">mem</span>
           {memRow ? <Value f={memRow.f} mark={false} /> : <span class="muted">empty</span>}
         </button>
         <div class="mem-keys">
-          <button class="btn" disabled={!has} onClick={() => memoryAdd(1)} title="Add the answer to memory (Alt+M)">M+</button>
-          <button class="btn" disabled={!has} onClick={() => memoryAdd(-1)} title="Subtract the answer from memory (Alt+Shift+M)">M−</button>
+          <button class="btn" disabled={!has} onClick={() => memoryAdd(1)} title="Alt+M">M+</button>
+          <button class="btn" disabled={!has} onClick={() => memoryAdd(-1)} title="Alt+Shift+M">M−</button>
           <button class="btn" disabled={!memRow} onClick={memoryClear}>MC</button>
         </div>
       </div>
-      <div class="blank small"><p><code>ans</code> is always the last answer on the tape.</p></div>
     </div>
   );
 }

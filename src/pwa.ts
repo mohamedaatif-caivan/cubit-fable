@@ -12,11 +12,7 @@ let registration: ServiceWorkerRegistration | null = null;
 function announce(sw: ServiceWorker) {
   waiting = sw;
   swState.value = 'update';
-  toast('A new version of Cubit is ready', {
-    sticky: true,
-    kind: 'ok',
-    action: { label: 'Update now', run: applyUpdate },
-  });
+  toast('Update ready', { sticky: true, kind: 'ok', action: { label: 'Update', run: applyUpdate } });
 }
 
 export function applyUpdate(): void {

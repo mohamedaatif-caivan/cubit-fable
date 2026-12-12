@@ -38,6 +38,12 @@ async function phone(browser) {
   await keys(page, 'in add bs');
   check('backspace removes a whole operator', (await inputValue(page)) === '6 3/4"', await inputValue(page));
   await key(page, 'clr');
+  check('one fraction row by default', (await page.locator('.fr').count()) === 1 && (await page.locator('.fr .key').count()) === 8);
+  await keys(page, 'd2');
+  await page.locator('.k-swap').click();
+  await key(page, 'f11_16');
+  check('16ths key gives sixteenths for one entry', (await inputValue(page)) === '2 11/16' && (await page.locator('.key[data-key="f1_2"]').count()) === 1, await inputValue(page));
+  await key(page, 'clr');
   await key(page, 'mul');
   check('an operator first carries on from ans', (await inputValue(page)) === 'ans × ', await inputValue(page));
   await key(page, 'd2');
@@ -64,7 +70,14 @@ async function phone(browser) {
 
   // Bad input: shown where it is, with a reason.
   await page.locator('.ta').fill(`5'6" + 3`);
-  check('error message is plain', (await text(page, '.reading .error')).includes('both ft and in'));
+  check('error is one short phrase', (await text(page, '.reading .error')) === 'Unit needed: ft or in?', await text(page, '.reading .error'));
+  await page.locator('.fix').nth(1).click();
+  check('one tap settles the unit', (await inputValue(page)) === `5'6" + 3"`, await inputValue(page));
+  await page.locator('.ta').fill(`5' +`);
+  check('an unfinished sum is not called an error', (await page.locator('.reading .error').count()) === 0);
+  await key(page, 'eq');
+  check('until = is refused', (await text(page, '.reading .error')) === 'Nothing after “+”', await text(page, '.reading'));
+  await page.locator('.ta').fill(`5'6" + 3`);
   check('error is marked in place', (await text(page, '.hl .err')) === '3');
   await page.locator('.ta').fill('1m + 1');
   check('assumed unit is flagged', (await page.locator('.reading .assume').count()) === 1 && (await page.locator('.read .ghost').count()) === 1);
@@ -74,8 +87,8 @@ async function phone(browser) {
 
   // Settings: self-test and theme.
   await page.locator('.bar-btn[aria-label="Settings"]').click();
-  await page.getByText('Check the maths on this device').click();
-  check('self-test passes on this device', (await text(page, '.st-ok')).includes('came out exactly right'));
+  await page.getByText('Run self-test').click();
+  check('self-test passes on this device', /^\d+ passed/.test(await text(page, '.st-ok')), await text(page, '.st-ok'));
   await page.locator('.seg button', { hasText: 'Dark' }).click();
   const dark = await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark', null, { timeout: 2000 }).then(() => true, () => false);
   check('dark theme applies', dark);
@@ -156,7 +169,7 @@ async function desktop(browser) {
   // Copy formats
   await page.keyboard.type(`5'6 1/2"`);
   await page.locator('.bar-btn[aria-label="Settings"]').click();
-  await page.getByRole('radio', { name: /^CAD/ }).click();
+  await page.getByRole('radio', { name: 'CAD' }).click();
   await page.keyboard.press('Escape');
   await page.locator('.lead-value').click();
   check('CAD copy format', (await clip()) === `5'6-1/2"`, await clip());
@@ -172,14 +185,14 @@ async function desktop(browser) {
   check('CSV cells cannot run as formulas', csvText.includes('" @wall = 8\' 1 1/8"""'));
 
   await page.locator('.bar-btn[aria-label="Settings"]').click();
-  const [bk] = await Promise.all([page.waitForEvent('download'), page.getByText('Back up to a file').click()]);
+  const [bk] = await Promise.all([page.waitForEvent('download'), page.getByText('Back up').click()]);
   const bkPath = path.join(path.dirname(await bk.path()), 'cubit-backup.json');
   await bk.saveAs(bkPath);
-  await page.getByText('Erase everything').click();
-  await page.locator('.sheet .btn', { hasText: /^Erase$/ }).click();
+  await page.getByText('Erase all').click();
+  await page.locator('.sheet .btn.solid', { hasText: 'Erase' }).click();
   check('erase empties the tape', (await page.locator('.entry').count()) === 0);
   await page.locator('input[type=file]').setInputFiles(bkPath);
-  await page.locator('.sheet .btn', { hasText: /^Restore$/ }).click();
+  await page.locator('.sheet .btn.solid', { hasText: 'Restore' }).click();
   await page.waitForSelector('.entry');
   check('restore brings the tape back', (await page.locator('.entry').count()) === 4);
   check('restore brings saved values back', (await page.locator('.val .name', { hasText: '@wall' }).count()) === 1);
@@ -213,7 +226,7 @@ async function offline(browser) {
       fs.writeFileSync(sw, original.replace(/const VERSION = '([^']+)'/, "const VERSION = '$1-next'"));
       await page.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
       await page.waitForSelector('.toast-act', { timeout: 10000 });
-      check('an update is announced, not forced', (await text(page, '.toast')).includes('new version'));
+      check('an update is announced, not forced', (await text(page, '.toast')).includes('Update ready'));
       await Promise.all([page.waitForEvent('load'), page.locator('.toast-act').click()]);
       await page.waitForSelector('.ta');
       const cachesNow = await page.evaluate(() => caches.keys());

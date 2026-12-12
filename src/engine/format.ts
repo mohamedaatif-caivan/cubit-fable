@@ -38,7 +38,7 @@ const D = (
 
 export const DISPLAYS: Display[] = [
   D('ftin', 1, 'in', 'ftin', 'ft-in', 'Feet & inches', '1/16', true),
-  D('infrac', 1, 'in', 'frac', 'in', 'Inches & fractions', '1/16', true),
+  D('infrac', 1, 'in', 'frac', 'in', 'Fractional inches', '1/16', true),
   D('ft', 1, 'ft', 'dec', 'ft', 'Decimal feet', '0.001', true),
   D('in', 1, 'in', 'dec', 'in', 'Decimal inches', '0.001', false),
   D('yd', 1, 'yd', 'dec', 'yd', 'Yards', '0.001', false),

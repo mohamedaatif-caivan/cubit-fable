@@ -40,7 +40,7 @@ export type Overlay =
   | { kind: 'help' }
   | { kind: 'convert' }
   | { kind: 'save'; entryId: string | null }
-  | { kind: 'confirm'; title: string; body: string; yes: string; run: () => void };
+  | { kind: 'confirm'; title: string; yes: string; run: () => void };
 
 export const overlays = signal<Overlay[]>([]);
 /** Where the keyboard focus was when each overlay opened, to hand it back. */
@@ -112,7 +112,7 @@ export function undo(): void {
   undoStack.value = undoStack.value.slice(0, -1);
   // Settings are not part of undo: only the tape, values, memory and ans.
   replaceAll({ ...step.before, settings: settings.value });
-  toast('Undone: ' + step.label.toLowerCase());
+  toast('Undone');
 }
 
 // ── The editor (the component registers itself here) ─────────────────────
@@ -128,6 +128,8 @@ export interface EditorApi {
 }
 export const editor: { api: EditorApi | null } = { api: null };
 export const shake = signal(0);
+/** The input as it was when "=" was last refused (so the reason is shown). */
+export const refused = signal<string | null>(null);
 
 export function setInput(text: string): void {
   if (editor.api) editor.api.set(text);
@@ -142,6 +144,7 @@ export function commit(): boolean {
   const c = calc.value;
   if (c.empty && !c.error) return false;
   if (c.error || !c.value) {
+    refused.value = c.src;
     shake.value += 1;
     buzz(30);
     return false;
@@ -290,11 +293,11 @@ function today(): string {
 
 export function exportCsv(): void {
   if (tape.value.length === 0) {
-    toast('The tape is empty');
+    toast('Tape empty');
     return;
   }
   download(`cubit-tape-${today()}.csv`, tapeCsv(), 'text/csv;charset=utf-8');
-  toast('Tape exported as CSV', { kind: 'ok' });
+  toast('CSV exported', { kind: 'ok' });
 }
 
 // ── Clipboard ────────────────────────────────────────────────────────────
@@ -322,7 +325,7 @@ export async function copy(text: string, label?: string): Promise<void> {
   if (ok) {
     buzz(8);
     toast('Copied  ' + (label ?? text), { kind: 'ok' });
-  } else toast('Couldn’t copy. Select the text and copy it by hand.', { kind: 'error' });
+  } else toast('Copy failed', { kind: 'error' });
 }
 
 export function copyFormatted(f: Formatted, format?: CopyFormat): void {
@@ -331,10 +334,10 @@ export function copyFormatted(f: Formatted, format?: CopyFormat): void {
 
 export function copyTape(): void {
   if (tape.value.length === 0) {
-    toast('The tape is empty');
+    toast('Tape empty');
     return;
   }
-  void copy(tapeTsv(), tape.value.length + (tape.value.length === 1 ? ' line' : ' lines') + ' for a spreadsheet');
+  void copy(tapeTsv(), tape.value.length + (tape.value.length === 1 ? ' line' : ' lines'));
 }
 
 // ── Saved values and memory ──────────────────────────────────────────────
@@ -356,7 +359,7 @@ function putValue(name: string, q: Quantity, src: string, disp?: DisplayId): voi
 
 export function saveValue(name: string, q: Quantity, src: string, disp?: DisplayId): boolean {
   if (!validName(name)) {
-    toast('Names start with a letter, then letters, numbers or _', { kind: 'error' });
+    toast('Invalid name', { kind: 'error' });
     return false;
   }
   const replacing = values.value.some((v) => v.name === name);
@@ -367,11 +370,11 @@ export function saveValue(name: string, q: Quantity, src: string, disp?: Display
 export function renameValue(from: string, to: string): boolean {
   if (from === to) return true;
   if (!validName(to)) {
-    toast('Names start with a letter, then letters, numbers or _', { kind: 'error' });
+    toast('Invalid name', { kind: 'error' });
     return false;
   }
   if (values.value.some((v) => v.name === to)) {
-    toast('@' + to + ' is already used', { kind: 'error' });
+    toast('@' + to + ' exists', { kind: 'error' });
     return false;
   }
   undoable('Renamed to @' + to, () => {
@@ -389,12 +392,12 @@ export function deleteValue(name: string): void {
 export function memoryAdd(sign: 1 | -1): void {
   const s = shown.value;
   if (!s) {
-    toast('Nothing to add to memory yet');
+    toast('No answer');
     return;
   }
   const cur = mem.value ? unpack(mem.value) : null;
   if (cur && cur.dim !== s.value.dim) {
-    toast('Memory holds a different kind of value. Clear it first (MC).', { kind: 'error' });
+    toast('Memory holds a different kind of value', { kind: 'error' });
     return;
   }
   const v = s.value;
@@ -420,7 +423,7 @@ export function memoryClear(): void {
 export function backup(): void {
   const body = JSON.stringify({ app: 'cubit', v: 1, saved: new Date().toISOString(), ...snapshot() }, null, 2);
   download(`cubit-backup-${today()}.json`, body, 'application/json');
-  toast('Backup saved to your downloads', { kind: 'ok' });
+  toast('Backup saved', { kind: 'ok' });
 }
 
 export async function restore(file: File): Promise<void> {
@@ -428,24 +431,24 @@ export async function restore(file: File): Promise<void> {
   try {
     raw = JSON.parse(await file.text());
   } catch {
-    toast('That file isn’t a Cubit backup', { kind: 'error' });
+    toast('Not a Cubit backup', { kind: 'error' });
     return;
   }
   if (!raw || typeof raw !== 'object' || (raw as { app?: unknown }).app !== 'cubit') {
-    toast('That file isn’t a Cubit backup', { kind: 'error' });
+    toast('Not a Cubit backup', { kind: 'error' });
     return;
   }
   const data = sanitize(raw);
   const before = snapshot();
   replaceAll(data);
   undoStack.value = [...undoStack.value, { label: 'Restore', before }];
-  toast(`Restored ${data.tape.length} tape lines and ${data.values.length} saved values`, {
+  toast('Restored', {
     kind: 'ok',
     action: {
       label: 'Undo',
       run: () => {
         replaceAll(before);
-        toast('Restore undone');
+        toast('Undone');
       },
     },
   });
@@ -456,7 +459,7 @@ export function eraseEverything(): void {
   replaceAll(sanitize(null));
   undoStack.value = [];
   setInput('');
-  toast('Everything erased', { action: { label: 'Undo', run: () => replaceAll(before) } });
+  toast('Erased', { action: { label: 'Undo', run: () => replaceAll(before) } });
 }
 
 export function updateSettings(patch: Partial<Settings>): void {

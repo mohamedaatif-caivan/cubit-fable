@@ -77,6 +77,10 @@ async function shot(page, name) {
     await page.locator('.k-toggle').click();
     await shot(page, 'phone-more-keys');
     await page.locator('.k-toggle').click();
+    await page.locator('.ta').fill(`3' 4`);
+    await page.locator('.k-swap').click();
+    await shot(page, 'phone-sixteenths');
+    await page.locator('.k-swap').click();
     await page.locator('.ta').fill('');
     await page.locator('.bar-btn').first().click();
     await page.locator('.entry-main').nth(3).click();
@@ -98,7 +102,7 @@ async function shot(page, name) {
   {
     const { ctx, page } = await open(browser, DESK, 'light');
     await page.locator('.bar-btn[aria-label="Settings"]').click();
-    await page.locator('.sheet-body').evaluate((el) => el.scrollTo(0, 1480));
+    await page.locator('.sheet-body').evaluate((el) => el.scrollTo(0, 1150));
     await shot(page, 'desktop-settings');
     await page.keyboard.press('Escape');
     await page.keyboard.press('F1');

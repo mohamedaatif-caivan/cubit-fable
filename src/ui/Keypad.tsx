@@ -115,9 +115,8 @@ const K: Record<string, Key> = {
   clr: { id: 'clr', label: 'C', say: 'clear', kind: 'danger', run: () => api().set(''), stay: true },
   par: { id: 'par', label: '( )', say: 'bracket', kind: 'util', run: bracket },
   dot: { id: 'dot', label: '.', say: 'point', kind: 'num', run: () => insert('.') },
-  slash: { id: 'slash', label: <span class="xy">x/y</span>, say: 'fraction bar', kind: 'frac', run: () => insert('/') },
+  slash: { id: 'slash', label: <span class="xy">x/y</span>, say: 'fraction bar', kind: 'fn', run: () => insert('/') },
   sq: { id: 'sq', label: <>x<sup>2</sup></>, say: 'squared', kind: 'fn', run: () => insertPower('^2') },
-  cu: { id: 'cu', label: <>x<sup>3</sup></>, say: 'cubed', kind: 'fn', run: () => insertPower('^3') },
   root: { id: 'root', label: '√', say: 'square root', kind: 'fn', run: () => insertWord('√(') },
   pow: { id: 'pow', label: <>x<sup>y</sup></>, say: 'to the power', kind: 'fn', run: () => insertPower('^') },
   pi: { id: 'pi', label: 'π', say: 'pi', kind: 'fn', run: () => insertWord('π') },
@@ -147,7 +146,7 @@ const MAIN_PORTRAIT = keys(`
 const FN_PORTRAIT = keys(`
   yd ft2 ft3 yd3 bs
   cm m2 m3 to clr
-  sq cu root pow pi
+  sq root pow slash pi
   ans mem mplus mminus mc
   FN left right at eq`);
 const MAIN_LANDSCAPE = keys(`
@@ -158,7 +157,7 @@ const MAIN_LANDSCAPE = keys(`
 const FN_LANDSCAPE = keys(`
   yd ft2 ft3 yd3 pct bs
   cm m2 m3 to pi clr
-  sq cu root pow left right
+  sq root pow slash left right
   FN ans mem at mplus eq`);
 
 function KeyButton({ k, onDone }: { k: Key; onDone: (k: Key) => void }) {
@@ -212,6 +211,7 @@ function KeyButton({ k, onDone }: { k: Key; onDone: (k: Key) => void }) {
 
 export function Keypad({ landscape }: { landscape: boolean }) {
   const [fn, setFn] = useState(false);
+  const [six, setSix] = useState(false);
   const s = settings.value;
   const main = landscape ? (fn ? FN_LANDSCAPE : MAIN_LANDSCAPE) : fn ? FN_PORTRAIT : MAIN_PORTRAIT;
   const done = (k: Key) => {
@@ -225,22 +225,43 @@ export function Keypad({ landscape }: { landscape: boolean }) {
       {fn ? '123' : <span class="fx">ƒ<small>more</small></span>}
     </button>
   );
-  const showEighths = s.fractionKeys !== 'none';
-  const showSixteenths = s.fractionKeys === 'both';
+  // One row of eighths. The "16ths" key swaps it for sixteenths for one entry.
+  // (Settings can show both rows all the time, or none.)
+  const mode = s.fractionKeys;
+  const both = mode === 'both';
+  const doneFrac = (k: Key) => {
+    setSix(false);
+    done(k);
+  };
+  const swap = (
+    <button type="button" class={'key k-util k-swap' + (six ? ' on' : '')} aria-label={six ? 'Eighths' : 'Sixteenths'} tabIndex={-1} key="swap"
+      onPointerDown={(e) => { if (e.pointerType === 'mouse') e.preventDefault(); }}
+      onClick={() => { buzz(6); setSix(!six); }}>
+      <Frac n="x" d={six ? '8' : '16'} />
+    </button>
+  );
+  const fracKeys = (list: Key[]) => list.map((k) => <KeyButton key={k.id} k={k} onDone={doneFrac} />);
+  const slash = <KeyButton k={K.slash} onDone={done} />;
 
   return (
-    <div class={'pad' + (landscape ? ' pad-land' : '') + (showEighths ? '' : ' no-frac')} role="group" aria-label="Keypad">
-      {showEighths && (
-        <div class={'fracs' + (showSixteenths ? '' : ' only8')}>
-          <div class="fr fr8">
-            {EIGHTHS.map((k) => <KeyButton key={k.id} k={k} onDone={done} />)}
-            <KeyButton k={K.slash} onDone={done} />
+    <div class={'pad' + (landscape ? ' pad-land' : '') + (mode === 'none' ? ' no-frac' : both ? ' frac-both' : '')} role="group" aria-label="Keypad">
+      {mode === 'eighths' && (
+        <div class="fracs">
+          <div class="fr" style={{ '--n': landscape ? 3 : six ? 9 : 8 }}>
+            {fracKeys(six ? SIXTEENTHS : EIGHTHS)}
+            {landscape && !six && slash}
+            {swap}
           </div>
-          {showSixteenths && (
-            <div class="fr fr16">
-              {SIXTEENTHS.map((k) => <KeyButton key={k.id} k={k} onDone={done} />)}
-            </div>
-          )}
+        </div>
+      )}
+      {both && (
+        <div class="fracs">
+          <div class="fr" style={{ '--n': landscape ? 4 : 8 }}>
+            {fracKeys(EIGHTHS)}
+            {slash}
+            {landscape && fracKeys(SIXTEENTHS)}
+          </div>
+          {!landscape && <div class="fr" style={{ '--n': 8 }}>{fracKeys(SIXTEENTHS)}</div>}
         </div>
       )}
       <div class="keys">

@@ -78,7 +78,7 @@ export function defaultSettings(): Settings {
     copyFormat: 'shown',
     keypad: 'auto',
     deviceKeyboard: false,
-    fractionKeys: 'both',
+    fractionKeys: 'eighths',
     haptics: true,
     showRuler: true,
     spacedDash: false,

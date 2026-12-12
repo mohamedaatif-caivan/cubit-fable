@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { input, rows, settings, tape, values } from '../state';
+import { input, rows, settings } from '../state';
 import {
   clearTape, closeOverlay, commit, copyFormatted, dismissToast, editor, exportCsv, memoryAdd, openOverlay, overlays,
   setInput, toasts, undo,
@@ -57,7 +57,7 @@ export function App() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#101214' : '#F4F2EC');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#101214' : '#F1F2F4');
   }, [theme]);
 
   // With a real keyboard the calculation should be ready to type into.
@@ -160,7 +160,6 @@ export function App() {
   const layout = wide ? 'wide' : landscape && showPad ? 'land' : 'tall';
   // A keyboard user in a narrow window (beside a spreadsheet): input on top, full tape below.
   const stacked = !wide && !showPad;
-  const count = tape.value.length;
 
   return (
     <div class={`app ${layout} ${showPad ? 'has-pad' : 'no-pad'}`}>
@@ -168,12 +167,12 @@ export function App() {
         <div class="brand"><Logo /><span>Cubit</span></div>
         <nav class="bar-nav" aria-label="Sections">
           {!wide && !stacked && (
-            <button class="bar-btn" onClick={() => openOverlay({ kind: 'tape' })} aria-label={`Tape, ${count} lines`}>
-              <Icon name="tape" /><span class="bar-label">Tape</span>{count > 0 && <span class="badge">{count > 99 ? '99+' : count}</span>}
+            <button class="bar-btn" onClick={() => openOverlay({ kind: 'tape' })} aria-label="Tape">
+              <Icon name="tape" /><span class="bar-label">Tape</span>
             </button>
           )}
           {!wide && (
-            <button class="bar-btn" onClick={() => openOverlay({ kind: 'values' })} aria-label={`Saved values, ${values.value.length}`}>
+            <button class="bar-btn" onClick={() => openOverlay({ kind: 'values' })} aria-label="Saved values">
               <Icon name="bookmark" /><span class="bar-label">Saved</span>
             </button>
           )}
@@ -221,7 +220,6 @@ export function App() {
       {wide && (
         <aside class="col side" aria-label="Saved values and memory">
           <div class="col-body"><ValuesPanel onUse={() => editor.api?.focus()} /></div>
-          <p class="side-tip"><kbd>Enter</kbd> adds to the tape · <kbd>↑</kbd> recalls · <kbd>F1</kbd> help</p>
         </aside>
       )}
 

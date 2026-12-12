@@ -57,15 +57,14 @@ function Entry({ e, inSheet }: { e: TapeEntry; inSheet: boolean }) {
         <div class="entry-more">
           {editing ? (
             <form class="note-form" onSubmit={(ev) => { ev.preventDefault(); setNote(e.id, noteRef.current!.value.trim()); setEditing(false); }}>
-              <input ref={noteRef} class="text" type="text" defaultValue={e.note} placeholder="Note, e.g. north wall plate"
-                maxLength={120} aria-label="Note for this line"
+              <input ref={noteRef} class="text" type="text" defaultValue={e.note} placeholder="Note"
+                maxLength={120} aria-label="Note"
                 onKeyDown={(ev) => { if (ev.key === 'Escape') { ev.stopPropagation(); setEditing(false); } }} />
               <button class="btn primary" type="submit">Save</button>
             </form>
           ) : null}
           {e.refs.length > 0 && (
             <p class="entry-refs">
-              Used{' '}
               {e.refs.map((r, i) => {
                 const q = unpack(r.value);
                 return (
@@ -74,18 +73,19 @@ function Entry({ e, inSheet }: { e: TapeEntry; inSheet: boolean }) {
                     <span class="name">{r.name}</span> = <Value f={formatAs(q, primaryFor(q, null, null)).f} mark={false} />
                   </span>
                 );
-              })}{' '}
-              at the time
+              })}
             </p>
           )}
-          {e.assumed && <p class="entry-refs assume">A number without a unit was given the unit of the rest of the sum.</p>}
-          <p class="entry-time">{timeText(e.t)} · typed <code>{entrySource(e)}</code></p>
+          <p class="entry-time">
+            {timeText(e.t)} · {entrySource(e)}
+            {e.assumed && <span class="assume"> · unit assumed</span>}
+          </p>
           <div class="entry-actions">
             <button class="btn" onClick={() => copyFormatted(row.f)}>Copy</button>
-            <button class="btn" onClick={reuse} title="Put this calculation back in the input">Edit</button>
+            <button class="btn" onClick={reuse}>Edit</button>
             <button class="btn" onClick={() => setEditing(!editing)}>Note</button>
-            <button class="btn" onClick={() => openOverlay({ kind: 'save', entryId: e.id })} title="Save the answer as a named value">Save</button>
-            <button class="btn danger" onClick={() => { openEntry.value = null; deleteEntry(e.id); }} aria-label="Delete this line">
+            <button class="btn" onClick={() => openOverlay({ kind: 'save', entryId: e.id })}>Save</button>
+            <button class="btn danger" onClick={() => { openEntry.value = null; deleteEntry(e.id); }} aria-label="Delete">
               <Icon name="trash" size={18} />
             </button>
           </div>
@@ -99,16 +99,16 @@ export function TapeTools() {
   const empty = tape.value.length === 0;
   return (
     <div class="tools">
-      <button class="btn" disabled={undoStack.value.length === 0} onClick={undo} title="Undo (Ctrl+Z when the input is empty)">
+      <button class="btn" disabled={undoStack.value.length === 0} onClick={undo} title="Ctrl+Z">
         <Icon name="undo" size={18} />Undo
       </button>
-      <button class="btn" disabled={empty} onClick={copyTape} title="Copy the whole tape for a spreadsheet">
+      <button class="btn" disabled={empty} onClick={copyTape}>
         <Icon name="copy" size={18} />Copy
       </button>
-      <button class="btn" disabled={empty} onClick={exportCsv} title="Download the tape as a CSV file">
+      <button class="btn" disabled={empty} onClick={exportCsv} title="Ctrl+E">
         <Icon name="table" size={18} />CSV
       </button>
-      <button class="btn" disabled={empty} onClick={clearTape} title="Clear the tape (Ctrl+Shift+Backspace)">
+      <button class="btn" disabled={empty} onClick={clearTape} title="Ctrl+Shift+Backspace">
         <Icon name="trash" size={18} />Clear
       </button>
     </div>
@@ -119,12 +119,7 @@ export function TapeTools() {
 export function TapeList({ inSheet }: { inSheet: boolean }) {
   const list = tape.value;
   if (list.length === 0) {
-    return (
-      <div class="blank">
-        <p><strong>Nothing on the tape yet.</strong></p>
-        <p>Press <kbd>=</kbd> or <kbd>Enter</kbd> to keep a calculation here. Add a note by typing <code># north wall</code> after it.</p>
-      </div>
-    );
+    return <p class="blank">Empty</p>;
   }
   return (
     <ol class="tape-list" reversed>
@@ -150,7 +145,7 @@ export function TapePreview() {
           return (
             <li key={e.id}>
               <button class="pline" onClick={() => { openEntry.value = e.id; openOverlay({ kind: 'tape', focus: e.id }); }}>
-                <span class="pline-expr"><Expr e={e} />{e.note && <span class="pline-note"> # {e.note}</span>}</span>
+                <span class="pline-expr"><Expr e={e} />{e.note && <span class="pline-note"> · {e.note}</span>}</span>
                 <span class="pline-ans"><Value f={row.f} /></span>
               </button>
             </li>

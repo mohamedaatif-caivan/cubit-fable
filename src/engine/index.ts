@@ -84,8 +84,7 @@ export function calculate(src: string, env: Env, opts: ParseOptions = {}): Calcu
       const to = targetDisplay(parsed.target);
       if (display(to).dim !== res.value.dim) {
         throw new CalcError(
-          'Can’t convert ' + dimName(res.value.dim) + ' to ' + targetLabel(parsed.target) +
-            (res.value.dim === 0 ? '. Give the number a unit first.' : ''),
+          'Can’t convert ' + dimName(res.value.dim) + ' to ' + targetLabel(parsed.target),
           parsed.ts, parsed.te,
         );
       }

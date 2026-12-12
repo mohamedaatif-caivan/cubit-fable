@@ -191,7 +191,7 @@ class Parser {
       const x = this.parseExpr();
       const close = this.peek();
       if (!isOp(close, ')')) {
-        if (close.k === 'end') throw new CalcError('Close the bracket', t.s, t.e, true);
+        if (close.k === 'end') throw new CalcError('Bracket not closed', t.s, t.e, true);
         throw this.unexpected(close);
       }
       this.pos += 1;
@@ -201,9 +201,9 @@ class Parser {
     if (isOp(t, 'root') || (t.k === 'word' && t.w === 'sqrt')) {
       this.pos += 1;
       const next = this.peek();
-      if (next.k === 'end') throw new CalcError('Square root of what?', t.s, t.e, true);
+      if (next.k === 'end') throw new CalcError('Nothing after √', t.s, t.e, true);
       if (t.k === 'word' && !isOp(next, '(')) {
-        throw new CalcError('Put brackets after sqrt, like sqrt(9)', t.s, t.e);
+        throw new CalcError('sqrt needs brackets', t.s, t.e);
       }
       const x = this.parsePrimary();
       return { t: 'sqrt', x, s: t.s, e: x.e, glyph: t.k === 'op' };
@@ -221,25 +221,25 @@ class Parser {
     if (t.k === 'end') {
       const before = this.pos > 0 ? this.toks[this.pos - 1] : null;
       if (before) {
-        throw new CalcError('Something is missing after “' + this.text(before) + '”', before.s, before.e, true);
+        throw new CalcError('Nothing after “' + this.text(before) + '”', before.s, before.e, true);
       }
-      throw new CalcError('Nothing to work out yet', 0, 0, true);
+      throw new CalcError('Nothing to work out', 0, 0, true);
     }
-    if (isUnit(t)) throw new CalcError('A number is missing before this unit', t.s, t.e);
+    if (isUnit(t)) throw new CalcError('Number missing', t.s, t.e);
     throw this.unexpected(t);
   }
 
   unexpected(t: Tok): CalcError {
-    if (isOp(t, ')')) return new CalcError('This bracket was never opened', t.s, t.e);
+    if (isOp(t, ')')) return new CalcError('Bracket not opened', t.s, t.e);
     if (t.k === 'num' || t.k === 'unit') {
-      return new CalcError('Something is missing before this — add +, −, × or ÷', t.s, t.e);
+      return new CalcError('Operator missing', t.s, t.e);
     }
     if (t.k === 'word' && t.w === 'to') {
-      return new CalcError('“' + this.text(t) + '” needs a value before it', t.s, t.e);
+      return new CalcError('Nothing to convert', t.s, t.e);
     }
-    if (isOp(t, '=')) return new CalcError('Use = only to save a value, like @A = 5\' + 3"', t.s, t.e);
-    if (t.k === 'end') return new CalcError('Something is missing at the end', t.s, t.e, true);
-    return new CalcError('Didn’t expect “' + this.text(t) + '” here', t.s, t.e);
+    if (isOp(t, '=')) return new CalcError('= not allowed here', t.s, t.e);
+    if (t.k === 'end') return new CalcError('Unfinished', t.s, t.e, true);
+    return new CalcError('Unexpected “' + this.text(t) + '”', t.s, t.e);
   }
 
   /**
@@ -273,7 +273,7 @@ class Parser {
       return [a.v.n, b.v.n];
     };
     const checkDen = (f: [bigint, bigint], at: Tok) => {
-      if (f[1] === 0n) throw new CalcError('A fraction can’t have zero underneath', at.s, at.e);
+      if (f[1] === 0n) throw new CalcError('Zero denominator', at.s, at.e);
     };
 
     // 6 1/2  (a space, then a proper fraction)
@@ -432,8 +432,8 @@ class Parser {
     const kw = this.toks[this.pos - 1];
     const t = this.peek();
     if (!isUnit(t)) {
-      if (t.k === 'end') throw new CalcError('Convert to which unit? For example “to mm”', kw.s, kw.e, true);
-      throw new CalcError('Convert to which unit? For example “to mm”', t.s, t.e);
+      if (t.k === 'end') throw new CalcError('No unit after “to”', kw.s, kw.e, true);
+      throw new CalcError('No unit after “to”', t.s, t.e);
     }
     this.pos += 1;
     if (t.u === 'ft') {
@@ -480,7 +480,7 @@ export function parse(src: string, opts: ParseOptions = {}): Parsed {
   if (work.length - start === 1) {
     out.empty = true;
     if (out.assign) {
-      out.error = new CalcError('Type the value to save as @' + out.assign, work[1].s, work[1].e, true);
+      out.error = new CalcError('No value for @' + out.assign, work[1].s, work[1].e, true);
     }
     return out;
   }

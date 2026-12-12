@@ -4,7 +4,7 @@
 
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { ans, calc, input, settings } from '../state';
-import { commit, editor, recall, resetRecall, shake, type EditorApi } from '../actions';
+import { commit, editor, recall, refused, resetRecall, shake, type EditorApi } from '../actions';
 import { unit, type Calculation, type UnitId } from '../engine';
 import { ReadBack } from './parts';
 
@@ -13,17 +13,15 @@ interface Seg {
   cls: string;
 }
 
-const TOKEN_CLASS: Record<string, string> = {
-  num: 't-n', unit: 't-u', op: 't-o', word: 't-w', ref: 't-r', note: 't-c', bad: 't-b',
-};
+const TOKEN_CLASS: Record<string, string> = { op: 't-o', note: 't-c', bad: 't-b' };
 
 /** Cut the input into runs that share the same reading. */
-function segments(c: Calculation): Seg[] {
+function segments(c: Calculation, showError: boolean): Seg[] {
   const src = c.src;
   const toks = c.parsed.tokens.filter((t) => t.k !== 'end');
   const qtys = c.parsed.qtys.filter((q) => q.hasUnit);
   const assumed = c.assumptions;
-  const err = c.error && !c.error.incomplete && c.error.e > c.error.s ? c.error : null;
+  const err = c.error && showError && c.error.e > c.error.s ? c.error : null;
 
   const cuts = new Set<number>([0, src.length]);
   for (const t of toks) { cuts.add(t.s); cuts.add(t.e); }
@@ -38,7 +36,8 @@ function segments(c: Calculation): Seg[] {
     const b = points[i + 1];
     const cls: string[] = [];
     const tok = toks.find((t) => t.s <= a && t.e >= b);
-    if (tok) cls.push(TOKEN_CLASS[tok.k] ?? '');
+    // sqrt and "to" act on values, so they are coloured like operators.
+    if (tok) cls.push(tok.k === 'word' && (tok.w === 'sqrt' || tok.w === 'to') ? 't-o' : TOKEN_CLASS[tok.k] ?? '');
     const q = qtys.find((x) => x.s <= a && x.e >= b);
     if (q) {
       cls.push('q');
@@ -169,15 +168,15 @@ export function Editor() {
     }
   };
 
-  const hard = c.error && !c.error.incomplete ? c.error : null;
-  const soft = c.error && c.error.incomplete && !c.empty ? c.error : null;
+  // An unfinished calculation is not an error until "=" has been refused.
+  const hard = c.error && (!c.error.incomplete || refused.value === c.src) ? c.error : null;
   const assumed = c.assumptions.length > 0;
 
   return (
     <div class={'editor' + (hard ? ' has-error' : '')}>
       <div class="field" ref={field}>
         <div class="hl" aria-hidden="true">
-          {segments(c).map((seg, i) => (seg.cls ? <span key={i} class={seg.cls}>{seg.text}</span> : seg.text))}
+          {segments(c, hard !== null).map((seg, i) => (seg.cls ? <span key={i} class={seg.cls}>{seg.text}</span> : seg.text))}
           {'​'}
         </div>
         <textarea
@@ -212,18 +211,14 @@ export function Editor() {
               );
             })}
           </>
-        ) : soft ? (
-          <span class="msg soft">{soft.message}…</span>
         ) : c.read.length > 0 ? (
           <>
             <span class="lbl">Read as</span>
             <ReadBack parts={c.read} />
-            {c.note && <span class="notechip"># {c.note}</span>}
+            {c.note && <span class="notechip">{c.note}</span>}
             {assumed && <span class="assume">unit assumed</span>}
           </>
-        ) : (
-          <span class="msg hint">Type a length the way it’s written on the drawing</span>
-        )}
+        ) : null}
       </div>
     </div>
   );

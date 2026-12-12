@@ -21,9 +21,7 @@ import { Frac, Icon, ReadBack, Value } from './parts';
 import { TapeList, TapeTools } from './Tape';
 import { ValuesPanel } from './Values';
 
-function Sheet({ title, children, size = 'tall', tools }: {
-  title: string; children: ComponentChildren; size?: 'tall' | 'small'; tools?: ComponentChildren;
-}) {
+function Sheet({ title, children, size = 'tall' }: { title: string; children: ComponentChildren; size?: 'tall' | 'small' }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = ref.current!;
@@ -46,7 +44,6 @@ function Sheet({ title, children, size = 'tall', tools }: {
       <div class={'sheet sheet-' + size} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={ref} onKeyDown={trap}>
         <header class="sheet-head">
           <h2>{title}</h2>
-          {tools}
           <button class="icon-btn" aria-label="Close" onClick={closeOverlay}><Icon name="close" /></button>
         </header>
         <div class="sheet-body">{children}</div>
@@ -72,7 +69,7 @@ function ConvertSheet() {
     closeOverlay();
   };
   return (
-    <Sheet title="Convert the answer to" size="small">
+    <Sheet title="Convert to" size="small">
       {groups.map((g) => (
         <div key={g.dim} class="pick-group">
           {groups.length > 1 && <h3>{g.title}</h3>}
@@ -95,14 +92,14 @@ function SaveSheet({ entryId }: { entryId: string | null }) {
   const src = entry ? entry.src : calc.value.value ? input.value.split('#')[0].trim() : tape.value[0]?.src ?? '';
   const [name, setName] = useState(nextName());
   if (!q) {
-    return <Sheet title="Save as a value" size="small"><p class="blank">There is no answer to save yet.</p></Sheet>;
+    return <Sheet title="Save value" size="small"><p class="blank">No answer</p></Sheet>;
   }
   const row = formatAs(q, primaryFor(q, entry?.to ?? null, entry?.typed ?? shown.value?.typed ?? null));
   const clean = name.trim().replace(/^@/, '');
   const ok = validName(clean);
   const exists = values.value.some((v) => v.name === clean);
   return (
-    <Sheet title="Save as a value" size="small">
+    <Sheet title="Save value" size="small">
       <form class="save-form" onSubmit={(e) => {
         e.preventDefault();
         if (saveValue(clean, q, src, row.id)) closeOverlay();
@@ -111,14 +108,11 @@ function SaveSheet({ entryId }: { entryId: string | null }) {
         <label class="field-row">
           <span class="at">@</span>
           <input class="text" data-autofocus value={name} maxLength={24} autocapitalize="off" autocomplete="off" spellcheck={false}
-            aria-label="Name" onInput={(e) => setName(e.currentTarget.value)} ref={(el) => { if (el && name === nextName()) el.select(); }} />
+            aria-label="Name" aria-invalid={!ok} onInput={(e) => setName(e.currentTarget.value)}
+            ref={(el) => { if (el && name === nextName()) el.select(); }} />
           <button class="btn primary" type="submit" disabled={!ok}>{exists ? 'Replace' : 'Save'}</button>
         </label>
-        <p class="hint">
-          {!ok ? 'Start with a letter; then letters, numbers or _.'
-            : exists ? `@${clean} already exists and will be replaced. Tape lines that used it keep the old value.`
-            : <>Use it later as <code>@{clean}</code>, for example <code>@{clean} x 2</code>.</>}
-        </p>
+        {!ok && clean !== '' && <p class="error">Invalid name</p>}
       </form>
     </Sheet>
   );
@@ -127,7 +121,6 @@ function SaveSheet({ entryId }: { entryId: string | null }) {
 function ConfirmSheet({ o }: { o: Extract<Overlay, { kind: 'confirm' }> }) {
   return (
     <Sheet title={o.title} size="small">
-      <p>{o.body}</p>
       <div class="confirm-actions">
         <button class="btn" data-autofocus onClick={closeOverlay}>Cancel</button>
         <button class="btn danger solid" onClick={() => { closeOverlay(); o.run(); }}>{o.yes}</button>
@@ -233,13 +226,13 @@ function SelfTest() {
   };
   return (
     <div class="selftest">
-      <button class="btn" onClick={run}><Icon name="check" size={18} />Check the maths on this device</button>
+      <button class="btn" onClick={run}>Run self-test</button>
       {report && (report.failures.length === 0 ? (
-        <p class="st-ok" role="status"><Icon name="check" size={18} /> All {report.total} hand-checked calculations came out exactly right ({ms} ms).</p>
+        <p class="st-ok" role="status"><Icon name="check" size={18} /> {report.total} passed · {ms} ms</p>
       ) : (
         <div class="st-bad" role="alert">
-          <p><Icon name="warn" size={18} /> {report.failures.length} of {report.total} checks failed. Don’t rely on this device until it is fixed.</p>
-          <ul>{report.failures.slice(0, 12).map((f) => <li key={f.input}><code>{f.input}</code> — {f.why}</li>)}</ul>
+          <p><Icon name="warn" size={18} /> {report.failures.length} of {report.total} failed</p>
+          <ul>{report.failures.slice(0, 12).map((f) => <li key={f.input}>{f.input} — {f.why}</li>)}</ul>
         </div>
       ))}
     </div>
@@ -253,8 +246,8 @@ function SettingsSheet() {
   const fileRef = useRef<HTMLInputElement>(null);
   const set = (patch: Partial<Settings>) => updateSettings(patch);
   const sample = calculate(COPY_SAMPLE, { ans: null, mem: null, vars: {} }).value!;
-  const sampleRows = rowsFor(sample, null, null);
-  const groups: [string, number][] = [['Lengths', 1], ['Areas', 2], ['Volumes', 3], ['Plain numbers', 0]];
+  const sampleRow = rowsFor(sample, null, null)[0];
+  const groups: [string, number][] = [['Lengths', 1], ['Areas', 2], ['Volumes', 3], ['Numbers', 0]];
   const sw = swState.value;
 
   return (
@@ -262,27 +255,23 @@ function SettingsSheet() {
       <section class="set">
         <h3>Appearance</h3>
         <Segmented label="Theme" value={s.theme} onChange={(theme) => set({ theme })}
-          options={[['system', 'Match device'], ['light', 'Light'], ['dark', 'Dark']]} />
-        <Toggle checked={s.showRuler} onChange={(showRuler) => set({ showRuler })}>Show the answer on a tape measure</Toggle>
+          options={[['system', 'System'], ['light', 'Light'], ['dark', 'Dark']]} />
+        <Toggle checked={s.showRuler} onChange={(showRuler) => set({ showRuler })}>Tape measure</Toggle>
       </section>
 
       <section class="set">
         <h3>Answers</h3>
-        <Toggle checked={s.answerInTyped} onChange={(answerInTyped) => set({ answerInTyped })}>
-          Answer in the unit I typed first
-          <small>Off: always lead with the first unit in the list below. “to mm” always wins.</small>
-        </Toggle>
+        <Toggle checked={s.answerInTyped} onChange={(answerInTyped) => set({ answerInTyped })}>Typed unit first</Toggle>
         <div class="set-row">
           <span>Round</span>
           <Segmented<RoundMode> label="Rounding direction" value={s.roundMode} onChange={(roundMode) => set({ roundMode })}
             options={[['nearest', 'Nearest'], ['up', 'Up'], ['down', 'Down']]} />
         </div>
-        <p class="hint">Rounding only changes what is shown and copied. The value itself stays exact, and a rounded answer is marked ≈.</p>
         {groups.map(([title, dim]) => {
           const group = s.units.filter((u) => display(u.id).dim === dim);
           return (
             <div key={dim} class="unit-group">
-              <h4>{title}<small>show · round to · order</small></h4>
+              <h4>{title}</h4>
               <ul class="unit-list">
                 {group.map((u, i) => <UnitRow key={u.id} pref={u} index={i} group={group} />)}
               </ul>
@@ -294,106 +283,69 @@ function SettingsSheet() {
       <section class="set">
         <h3>Typing</h3>
         <div class="set-row">
-          <span><code>12' - 6"</code> with spaces means</span>
+          <span>12' - 6"</span>
           <Segmented label="A dash with spaces" value={s.spacedDash ? 'join' : 'minus'} onChange={(v) => set({ spacedDash: v === 'join' })}
             options={[['minus', 'Subtract'], ['join', 'One length']]} />
         </div>
-        <p class="hint">
-          <code>12'-6"</code> with no spaces is always one length. Choose “One length” if you paste dimensions from Revit,
-          which writes <code>12' - 6"</code>. Either way, the underline under the input shows how it was read.
-        </p>
       </section>
 
       <section class="set">
         <h3>Copying</h3>
-        <div class="copy-opts" role="radiogroup" aria-label="Copy format">
-          {([
-            ['shown', 'As shown', 'Text with units, for notes, emails and CAD text'],
-            ['number', 'Number only', 'Just the figure, for a spreadsheet cell'],
-            ['cad', 'CAD', 'Architectural input for a CAD command line'],
-          ] as [CopyFormat, string, string][]).map(([v, title, about]) => (
-            <button key={v} role="radio" aria-checked={s.copyFormat === v} class={'copy-opt' + (s.copyFormat === v ? ' on' : '')}
-              onClick={() => set({ copyFormat: v })}>
-              <strong>{title}</strong>
-              <span>{about}</span>
-              <code>{sampleRows.slice(0, 3).map((r) => copyText(r.f, v)).join('   ')}</code>
-            </button>
-          ))}
+        <div class="set-row">
+          <Segmented<CopyFormat> label="Copy format" value={s.copyFormat} onChange={(copyFormat) => set({ copyFormat })}
+            options={[['shown', 'As shown'], ['number', 'Number'], ['cad', 'CAD']]} />
+          <span class="copy-sample">{copyText(sampleRow.f, s.copyFormat)}</span>
         </div>
-        <p class="hint">Click any answer to copy it. Hold Shift while clicking to copy the bare number whatever the setting.</p>
       </section>
 
       <section class="set">
         <h3>Keypad</h3>
         <div class="set-row">
-          <span>On-screen keypad</span>
-          <Segmented label="On-screen keypad" value={s.keypad} onChange={(keypad) => set({ keypad })}
-            options={[['auto', 'Touch only'], ['on', 'Always'], ['off', 'Never']]} />
+          <span>Show</span>
+          <Segmented label="Show keypad" value={s.keypad} onChange={(keypad) => set({ keypad })}
+            options={[['auto', 'On touch'], ['on', 'Always'], ['off', 'Never']]} />
         </div>
         <div class="set-row">
-          <span>Fraction keys</span>
+          <span>Fractions</span>
           <Segmented label="Fraction keys" value={s.fractionKeys} onChange={(fractionKeys) => set({ fractionKeys })}
-            options={[['both', '8ths + 16ths'], ['eighths', '8ths'], ['none', 'None']]} />
+            options={[['eighths', '8ths'], ['both', '8ths + 16ths'], ['none', 'None']]} />
         </div>
-        <Toggle checked={s.deviceKeyboard} onChange={(deviceKeyboard) => set({ deviceKeyboard })}>
-          Let the phone’s keyboard open
-          <small>Off: tapping the calculation shows a cursor but never the device keyboard.</small>
-        </Toggle>
-        <Toggle checked={s.haptics} onChange={(haptics) => set({ haptics })}>Vibrate on key presses (where supported)</Toggle>
+        <Toggle checked={s.deviceKeyboard} onChange={(deviceKeyboard) => set({ deviceKeyboard })}>Device keyboard</Toggle>
+        <Toggle checked={s.haptics} onChange={(haptics) => set({ haptics })}>Vibration</Toggle>
       </section>
 
       <section class="set">
-        <h3>Your data</h3>
-        <p class="hint">
-          The tape, saved values and settings are kept in this browser only. Nothing is sent anywhere.
-          {storageFailed.value && <strong class="warn"> This browser is refusing to store data, so nothing will be remembered after you close Cubit.</strong>}
-        </p>
+        <h3>Data</h3>
+        {storageFailed.value && <p class="error">Storage unavailable</p>}
         <div class="btn-row">
-          <button class="btn" onClick={backup}><Icon name="download" size={18} />Back up to a file</button>
-          <button class="btn" onClick={() => fileRef.current?.click()}><Icon name="upload" size={18} />Restore from a file</button>
+          <button class="btn" onClick={backup}><Icon name="download" size={18} />Back up</button>
+          <button class="btn" onClick={() => fileRef.current?.click()}><Icon name="upload" size={18} />Restore</button>
           <input ref={fileRef} type="file" accept="application/json,.json" hidden
             onChange={(e) => {
               const f = e.currentTarget.files?.[0];
               e.currentTarget.value = '';
-              if (f) openOverlay({
-                kind: 'confirm', title: 'Restore this backup?', yes: 'Restore',
-                body: 'The tape, saved values and settings in the backup will replace what is here now.',
-                run: () => { void restore(f); },
-              });
+              if (f) openOverlay({ kind: 'confirm', title: 'Replace everything with this backup?', yes: 'Restore', run: () => { void restore(f); } });
             }} />
+          <button class="btn" onClick={() => set({ ...defaultSettings(), theme: s.theme })}>Reset settings</button>
           <button class="btn danger" onClick={() => openOverlay({
-            kind: 'confirm', title: 'Erase everything?', yes: 'Erase',
-            body: 'This clears the tape, saved values, memory and settings on this device.',
-            run: eraseEverything,
-          })}><Icon name="trash" size={18} />Erase everything</button>
+            kind: 'confirm', title: 'Erase the tape, saved values and settings?', yes: 'Erase', run: eraseEverything,
+          })}><Icon name="trash" size={18} />Erase all</button>
         </div>
-        <button class="btn" onClick={() => set({ ...defaultSettings(), theme: s.theme })}>Reset settings to defaults</button>
       </section>
 
       <section class="set">
-        <h3>Trust</h3>
-        <p class="hint">
-          Cubit never uses floating-point arithmetic. Every value is an exact fraction and 1 inch is exactly 25.4 mm,
-          so 1/3 of 10′ is exactly 3′ 4″. You can prove it on this device:
-        </p>
+        <h3>Self-test</h3>
         <SelfTest />
       </section>
 
       <section class="set">
         <h3>About</h3>
-        <p class="hint">
-          Cubit {__APP_VERSION__} ·{' '}
-          {sw === 'offline' ? 'Ready to work offline.'
-            : sw === 'update' ? 'An update is ready.'
-            : sw === 'installing' ? 'Saving for offline use…'
-            : 'Offline use starts once the app is installed from the web.'}
-        </p>
-        <div class="btn-row">
+        <div class="set-row">
+          <span>Version {__APP_VERSION__}</span>
           {sw === 'update'
-            ? <button class="btn primary" onClick={applyUpdate}>Update now</button>
-            : sw === 'offline' && <button class="btn" onClick={checkForUpdate}>Check for an update</button>}
+            ? <button class="btn primary" onClick={applyUpdate}>Update</button>
+            : sw === 'offline' && <button class="btn" onClick={checkForUpdate}>Check for update</button>}
         </div>
-        <p class="hint">Install it from your browser menu (“Add to Home Screen” or “Install app”) to use it like any other app.</p>
       </section>
     </Sheet>
   );
@@ -489,6 +441,7 @@ const SHORTCUTS: [string, string][] = [
   ['Ctrl C', 'Copy the answer (when no text is selected)'],
   ['Alt 1 … 9', 'Copy the 1st … 9th unit shown'],
   ['Ctrl S', 'Save the answer as a named value'],
+  ['Shift click', 'Copy the bare number'],
   ['Alt M', 'Add to memory (Alt Shift M subtracts)'],
   ['Ctrl Z', 'Undo the last tape change (when the input is empty)'],
   ['Ctrl Shift ⌫', 'Clear the tape'],
@@ -529,19 +482,58 @@ function HelpSheet() {
         </section>
       ))}
       <section class="help-sec">
-        <h3>Exact, or rounded?</h3>
+        <h3>Exact or rounded</h3>
         <p>
-          Cubit works in exact fractions, never decimals that drift. <strong>=</strong> means the number shown is exactly the answer.
-          <strong> ≈</strong> means it was rounded to fit the unit (say, the nearest <Frac n="1" d="16" />″), and the line under it says by how much.
-          Choose the rounding for each unit in Settings, and whether to round to the nearest, up or down.
+          <strong>=</strong> means the number shown is exactly the answer. <strong>≈</strong> means it was rounded to fit the unit
+          (say, the nearest <Frac n="1" d="16" />″), and the line under it says by how much. Results that use π or a square root
+          that doesn’t come out even are worked to 40 digits and marked ≈.
+        </p>
+        <p>Settings → Answers sets the rounding for each unit, and whether to round to the nearest, up or down. Rounding never changes the value kept on the tape.</p>
+      </section>
+      <section class="help-sec">
+        <h3>A number with no unit</h3>
+        <p>
+          It takes the unit of the rest of the sum, and “unit assumed” appears under the input. If the rest uses more than one unit,
+          Cubit asks which you meant instead of guessing.
+        </p>
+      </section>
+      <section class="help-sec">
+        <h3>Keypad</h3>
+        <p>
+          A fraction key after a number makes a mixed number; a second fraction key corrects the first. <strong>16ths</strong> swaps the
+          row to sixteenths for one entry. <strong>x/y</strong> (under ƒ) types a fraction bar for anything else, such as 5/32.
+          Settings → Keypad can show eighths and sixteenths together, or neither.
+        </p>
+        <p>An operator pressed first carries on from the last answer. Hold ⌫ to keep deleting.</p>
+      </section>
+      <section class="help-sec">
+        <h3>Dimensions pasted from Revit</h3>
+        <p>
+          Revit writes <code>12' - 6"</code> with spaces. Cubit reads that as a subtraction unless Settings → Typing is set to
+          “One length”. <code>12'-6"</code> with no spaces is always one length.
         </p>
       </section>
       <section class="help-sec">
         <h3>Copying into Excel and CAD</h3>
         <p>
-          Tap or click any answer to copy it. In Settings choose what gets copied: the text as shown (<code>5' 6 1/2"</code>),
+          Tap or click any answer to copy it. Settings → Copying chooses what is copied: the text as shown (<code>5' 6 1/2"</code>),
           the bare number (<code>66.5</code>) or CAD input (<code>5'6-1/2"</code>). The tape can be copied whole for pasting into
           spreadsheet cells, or exported as a CSV file.
+        </p>
+      </section>
+      <section class="help-sec">
+        <h3>Saved values and memory</h3>
+        <p>
+          The bookmark beside the answer saves it under a name. Use it later as <code>@A x 2</code>. <code>ans</code> is the last answer
+          on the tape. <strong>M+</strong> and <strong>M−</strong> add the answer to or take it from memory; <code>mem</code> uses it.
+        </p>
+      </section>
+      <section class="help-sec">
+        <h3>Your data</h3>
+        <p>
+          The tape, saved values and settings are kept in this browser on this device. Settings → Data backs them up to a file
+          and restores them. Once opened, Cubit also works without a connection, and can be installed from the browser menu
+          (“Add to Home Screen” or “Install app”).
         </p>
       </section>
       <section class="help-sec">
@@ -564,7 +556,7 @@ export function Overlays() {
     <>
       {overlays.value.map((o, i) => {
         switch (o.kind) {
-          case 'tape': return <Sheet key={i} title="Tape" tools={<TapeTools />}><TapeList inSheet /></Sheet>;
+          case 'tape': return <Sheet key={i} title="Tape"><div class="sheet-tools"><TapeTools /></div><TapeList inSheet /></Sheet>;
           case 'values': return <Sheet key={i} title="Saved values"><ValuesPanel onUse={closeOverlay} /></Sheet>;
           case 'settings': return <SettingsSheet key={i} />;
           case 'help': return <HelpSheet key={i} />;
